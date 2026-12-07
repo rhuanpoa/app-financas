@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Contas e extrato</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#0A0C11}
+a{color:#4C8DFF;text-decoration:none}a:hover{color:#7AABFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #0A0C11; font-family: Inter, system-ui, sans-serif; color: #F3F5F8">
+<div style="height: 760px; overflow-y: auto; padding: 20px 18px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Contas</h1>
+<button aria-label="Cadastrar conta" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #252B38; background: #151922; color: #F3F5F8; font: 500 13px Inter, sans-serif">+ Nova conta</button>
+</div>
+<div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<button onClick="{{t.pick}}" style="flex-shrink: 0; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid {{t.border}}; background: {{t.bg}}; color: #F3F5F8; font: 500 13px Inter, sans-serif">{{t.label}}</button>
+</sc-for>
+</div>
+<div style="border-radius: 20px; padding: 18px; background: {{card.bg}}; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.14); color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center">{{card.ini}}</div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 600; color: #fff">{{card.name}}</span><span style="font-size: 12px; color: rgba(255,255,255,0.8)">{{card.kind}}</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: rgba(255,255,255,0.8)">Saldo atual</span><span style="font-size: 30px; font-weight: 700; color: #fff">{{card.balance}}</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="background: rgba(0,0,0,0.28); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: rgba(255,255,255,0.8)">Entrou no mês</span><span style="font-size: 15px; font-weight: 600; color: #fff">{{card.inn}}</span></div>
+<div style="background: rgba(0,0,0,0.28); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: rgba(255,255,255,0.8)">Saiu no mês</span><span style="font-size: 15px; font-weight: 600; color: #fff">{{card.out}}</span></div>
+</div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Extrato</h2>
+<div style="display: flex; gap: 4px; background: #151922; border: 1px solid #252B38; border-radius: 10px; padding: 3px">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
+<button onClick="{{f.pick}}" style="height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: {{f.bg}}; color: {{f.fg}}; font: 500 12px Inter, sans-serif">{{f.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+<div style="width: 36px; height: 36px; border-radius: 50%; background: {{r.iconBg}}; color: {{r.color}}; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700">{{r.sign}}</div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 14px; font-weight: 500">{{r.desc}}</span><span style="font-size: 12px; color: #9AA3B2">{{r.meta}}</span></div>
+<span style="font-size: 14px; font-weight: 600; color: {{r.color}}">{{r.value}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: #0E1117; border-top: 1px solid #1F2430; display: flex; align-items: flex-start; justify-content: space-around; padding-top: 10px; box-sizing: border-box">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #9AA3B2; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</a>
+<a href="Contas.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #4C8DFF; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Contas</a>
+<a href="Lancamento.dc.html" aria-label="Novo lançamento" style="width: 52px; height: 52px; margin-top: -6px; border-radius: 50%; background: #4C8DFF; color: #fff; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+<a href="Investimentos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #9AA3B2; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Investir</a>
+<a href="Compromissos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #9AA3B2; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Agenda</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { acc: 'Caixa', filter: 'Tudo' }; }
+  renderVals() {
+    const s = this.state;
+    const accs = {
+      'Todas': { ini: 'Σ', name: 'Todas as contas', kind: '4 contas', balance: 'R$ 18.430,72', inn: 'R$ 9.850,00', out: 'R$ 6.215,40', bg: '#1E3A7A' },
+      'Caixa': { ini: 'CX', name: 'Caixa', kind: 'Conta corrente', balance: 'R$ 6.210,45', inn: 'R$ 5.200,00', out: 'R$ 2.880,30', bg: '#1A4FB0' },
+      'BB': { ini: 'BB', name: 'Banco do Brasil', kind: 'Conta corrente', balance: 'R$ 8.940,12', inn: 'R$ 3.500,00', out: 'R$ 2.105,10', bg: '#6B5A0E' },
+      'Mercado Pago': { ini: 'MP', name: 'Mercado Pago', kind: 'Conta digital + cartão', balance: 'R$ 2.880,15', inn: 'R$ 1.150,00', out: 'R$ 1.030,00', bg: '#0B5E80' },
+      'Dinheiro': { ini: 'R$', name: 'Dinheiro', kind: 'Carteira', balance: 'R$ 400,00', inn: 'R$ 0,00', out: 'R$ 200,00', bg: '#1F6B4A' }
+    };
+    const all = [
+      { acc: 'Caixa', in: true, desc: 'Salário', meta: '05/12 · Caixa · Salário', value: '+ R$ 5.200,00' },
+      { acc: 'Mercado Pago', in: false, desc: 'Supermercado', meta: '04/12 · Mercado Pago · Alimentação', value: '− R$ 189,90' },
+      { acc: 'BB', in: false, desc: 'Aluguel', meta: '03/12 · BB · Moradia · fixo', value: '− R$ 1.800,00' },
+      { acc: 'Caixa', in: false, desc: 'Transferência para BB', meta: '03/12 · Caixa → BB', value: '− R$ 1.000,00' },
+      { acc: 'BB', in: true, desc: 'Transferência da Caixa', meta: '03/12 · Caixa → BB', value: '+ R$ 1.000,00' },
+      { acc: 'Caixa', in: false, desc: 'Conta de luz', meta: '02/12 · Caixa · Moradia · fixo', value: '− R$ 238,40' },
+      { acc: 'Mercado Pago', in: true, desc: 'Venda Mercado Livre', meta: '01/12 · Mercado Pago · Vendas', value: '+ R$ 350,00' },
+      { acc: 'Dinheiro', in: false, desc: 'Feira', meta: '01/12 · Dinheiro · Alimentação', value: '− R$ 85,00' }
+    ];
+    const rows = all
+      .filter((r) => s.acc === 'Todas' || r.acc === s.acc)
+      .filter((r) => s.filter === 'Tudo' || (s.filter === 'Entradas' ? r.in : !r.in))
+      .map((r) => ({ ...r, sign: r.in ? '↓' : '↑', color: r.in ? '#3DD68C' : '#FF8A5B', iconBg: r.in ? '#15342A' : '#3A2218' }));
+    return {
+      card: accs[s.acc],
+      tabs: Object.keys(accs).map((k) => ({ label: k, bg: s.acc === k ? '#16264A' : '#151922', border: s.acc === k ? '#4C8DFF' : '#252B38', pick: () => this.setState({ acc: k }) })),
+      filters: ['Tudo', 'Entradas', 'Saídas'].map((f) => ({ label: f, bg: s.filter === f ? '#252B38' : 'transparent', fg: s.filter === f ? '#F3F5F8' : '#9AA3B2', pick: () => this.setState({ filter: f }) })),
+      rows
+    };
+  }
+}
+</script>
+</body>
+</html>

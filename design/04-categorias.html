@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Categorias</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#0A0C11}
+a{color:#4C8DFF;text-decoration:none}a:hover{color:#7AABFF}
+input{font-family:Inter,sans-serif}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #0A0C11; font-family: Inter, system-ui, sans-serif; color: #F3F5F8">
+<div style="height: 844px; overflow-y: auto; padding: 20px 18px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Main.dc.html" aria-label="Voltar" style="width: 40px; height: 40px; border-radius: 50%; background: #151922; border: 1px solid #252B38; color: #F3F5F8; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+<h1 style="margin: 0; font-size: 18px; font-weight: 600; flex: 1">Categorias</h1>
+<button onClick="{{openForm}}" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: #4C8DFF; color: #fff; font: 600 13px Inter, sans-serif">+ Cadastrar</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #151922; border: 1px solid #252B38; border-radius: 14px; padding: 4px">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+<button onClick="{{m.pick}}" style="height: 38px; border: 0; border-radius: 10px; background: {{m.bg}}; color: {{m.fg}}; font: 600 13px Inter, sans-serif">{{m.label}}</button>
+</sc-for>
+</div>
+<sc-if value="{{showForm}}" hint-placeholder-val="{{ false }}">
+<div style="background: #151922; border: 1px solid #4C8DFF; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 15px; font-weight: 600">Nova categoria</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="nome" style="font-size: 12px; color: #9AA3B2">Nome</label><input id="nome" placeholder="Ex.: Pets" style="height: 44px; border-radius: 10px; border: 1px solid #252B38; background: #0E1117; color: #F3F5F8; padding: 0 12px; font-size: 14px"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="orc" style="font-size: 12px; color: #9AA3B2">Orçamento mensal (opcional)</label><input id="orc" placeholder="R$ 0,00" style="height: 44px; border-radius: 10px; border: 1px solid #252B38; background: #0E1117; color: #F3F5F8; padding: 0 12px; font-size: 14px"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #9AA3B2">Cor</span>
+<div style="display: flex; gap: 10px"><sc-for list="{{swatches}}" as="w" hint-placeholder-count="6"><button onClick="{{w.pick}}" aria-label="{{w.name}}" style="width: 32px; height: 32px; border-radius: 50%; background: {{w.c}}; border: 3px solid {{w.ring}}"></button></sc-for></div>
+</div>
+<div style="display: flex; gap: 8px"><button onClick="{{closeForm}}" style="flex: 1; height: 44px; border-radius: 12px; border: 1px solid #252B38; background: transparent; color: #F3F5F8; font: 500 14px Inter, sans-serif">Cancelar</button><button onClick="{{closeForm}}" style="flex: 1; height: 44px; border-radius: 12px; border: 0; background: #4C8DFF; color: #fff; font: 600 14px Inter, sans-serif">Salvar</button></div>
+</div>
+</sc-if>
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 16px; padding: 16px; display: flex; align-items: center; gap: 18px">
+<svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Distribuição por categoria">
+<sc-for list="{{arcs}}" as="a" hint-placeholder-count="4"><circle cx="60" cy="60" r="46" fill="none" stroke="{{a.color}}" stroke-width="16" stroke-dasharray="{{a.dash}}" stroke-dashoffset="{{a.offset}}" transform="rotate(-90 60 60)"></circle></sc-for>
+</svg>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #9AA3B2">{{totalLabel}}</span><span style="font-size: 24px; font-weight: 700">{{total}}</span><span style="font-size: 12px; color: #9AA3B2">Dezembro 2026</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{list}}" as="c" hint-placeholder-count="5">
+<div style="background: #151922; border: 1px solid {{c.border}}; border-radius: 14px; display: flex; flex-direction: column; overflow: hidden">
+<button onClick="{{c.toggle}}" aria-expanded="{{c.open}}" style="border: 0; background: transparent; color: #F3F5F8; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; text-align: left; font-family: Inter, sans-serif; cursor: pointer">
+<div style="display: flex; align-items: center; gap: 10px; width: 100%">
+<span style="width: 12px; height: 12px; border-radius: 50%; background: {{c.color}}"></span>
+<span style="flex: 1; font-size: 14px; font-weight: 500">{{c.name}}</span>
+<span style="font-size: 14px; font-weight: 600">{{c.value}}</span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9AA3B2" stroke-width="2" aria-hidden="true" style="transform: {{c.rot}}"><path d="m6 9 6 6 6-6"/></svg>
+</div>
+<div style="height: 6px; border-radius: 3px; background: #252B38; width: 100%"><div style="height: 6px; border-radius: 3px; width: {{c.pct}}; background: {{c.color}}"></div></div>
+<span style="font-size: 12px; color: #9AA3B2">{{c.note}}</span>
+</button>
+<sc-if value="{{c.open}}" hint-placeholder-val="{{ false }}">
+<div style="border-top: 1px solid #1F2430; display: flex; flex-direction: column">
+<sc-for list="{{c.items}}" as="i" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #1F2430">
+<div style="display: flex; flex-direction: column; align-items: center; width: 32px"><span style="font-size: 15px; font-weight: 700">{{i.day}}</span><span style="font-size: 10px; color: #9AA3B2">{{i.mon}}</span></div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; font-weight: 500">{{i.desc}}</span><span style="font-size: 11px; color: #9AA3B2">{{i.acc}}</span></div>
+<span style="font-size: 13px; font-weight: 600; color: {{i.color}}">{{i.value}}</span>
+</div>
+</sc-for>
+<a href="Lancamento.dc.html" style="padding: 12px 14px; font-size: 13px; font-weight: 500">+ Lançar nesta categoria</a>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { mode: 'Despesas', form: false, sw: '#FF8A5B', open: 'Alimentação' }; }
+  renderVals() {
+    const s = this.state;
+    const data = s.mode === 'Despesas' ? [
+      { name: 'Moradia', v: 2100, value: 'R$ 2.100,00', color: '#4C8DFF', pct: '95%', note: 'R$ 100,00 restantes de R$ 2.200,00' },
+      { name: 'Alimentação', v: 1820, value: 'R$ 1.820,30', color: '#FF8A5B', pct: '72%', note: 'R$ 679,70 restantes de R$ 2.500,00' },
+      { name: 'Transporte', v: 641, value: 'R$ 640,90', color: '#B58CFF', pct: '48%', note: 'R$ 699,10 restantes de R$ 1.340,00' },
+      { name: 'Lazer', v: 512, value: 'R$ 512,00', color: '#3DD68C', pct: '60%', note: 'R$ 338,00 restantes de R$ 850,00' },
+      { name: 'Saúde', v: 380, value: 'R$ 380,00', color: '#F5D547', pct: '38%', note: 'R$ 620,00 restantes de R$ 1.000,00' }
+    ] : [
+      { name: 'Salário', v: 8700, value: 'R$ 8.700,00', color: '#3DD68C', pct: '88%', note: '88% das entradas do mês' },
+      { name: 'Vendas', v: 650, value: 'R$ 650,00', color: '#4C8DFF', pct: '7%', note: '7% das entradas do mês' },
+      { name: 'Rendimentos', v: 500, value: 'R$ 500,00', color: '#F5D547', pct: '5%', note: '5% das entradas do mês' }
+    ];
+    const items = {
+      'Moradia': [['03', 'Aluguel', 'BB · fixo', 'R$ 1.800,00'], ['05', 'Internet', 'Caixa · fixo', 'R$ 119,90'], ['02', 'Conta de luz', 'Caixa · fixo', 'R$ 180,10']],
+      'Alimentação': [['04', 'Supermercado', 'Mercado Pago', 'R$ 189,90'], ['03', 'Restaurante', 'Cartão BB', 'R$ 96,50'], ['02', 'iFood', 'Mercado Pago', 'R$ 58,90'], ['01', 'Feira', 'Dinheiro', 'R$ 85,00']],
+      'Transporte': [['04', 'Uber', 'Mercado Pago', 'R$ 32,40'], ['02', 'Combustível', 'Cartão BB', 'R$ 250,00']],
+      'Lazer': [['03', 'Cinema', 'Caixa', 'R$ 64,00'], ['01', 'Streaming', 'Mercado Pago · fixo', 'R$ 55,90']],
+      'Saúde': [['02', 'Farmácia', 'Caixa', 'R$ 80,00'], ['01', 'Academia', 'Mercado Pago · fixo', 'R$ 99,90']],
+      'Salário': [['05', 'Salário', 'Caixa · recorrente', 'R$ 5.200,00'], ['05', 'Salário', 'BB · recorrente', 'R$ 3.500,00']],
+      'Vendas': [['01', 'Venda Mercado Livre', 'Mercado Pago', 'R$ 350,00'], ['03', 'Venda bicicleta', 'Dinheiro', 'R$ 300,00']],
+      'Rendimentos': [['01', 'Rendimento CDB', 'BB', 'R$ 320,00'], ['01', 'Rendimento reserva', 'Mercado Pago', 'R$ 180,00']]
+    };
+    const sum = data.reduce((a, b) => a + b.v, 0);
+    const C = 2 * Math.PI * 46;
+    let acc = 0;
+    const arcs = data.map((d) => { const len = (d.v / sum) * C; const a = { color: d.color, dash: (len - 2).toFixed(1) + ' ' + C.toFixed(1), offset: (-acc).toFixed(1) }; acc += len; return a; });
+    const colors = [['#FF8A5B', 'Laranja'], ['#4C8DFF', 'Azul'], ['#3DD68C', 'Verde'], ['#B58CFF', 'Roxo'], ['#F5D547', 'Amarelo'], ['#5CC8F0', 'Ciano']];
+    return {
+      modes: ['Despesas', 'Receitas'].map((m) => ({ label: m, bg: s.mode === m ? '#252B38' : 'transparent', fg: s.mode === m ? '#F3F5F8' : '#9AA3B2', pick: () => this.setState({ mode: m, open: null }) })),
+      list: data.map((d) => {
+        const isOpen = s.open === d.name;
+        const out = s.mode === 'Despesas';
+        return { ...d, open: isOpen, rot: isOpen ? 'rotate(180deg)' : 'none', border: isOpen ? d.color : '#252B38',
+          items: (items[d.name] || []).map(([day, desc, acc, value]) => ({ day, mon: 'DEZ', desc, acc, value: (out ? '− ' : '+ ') + value, color: out ? '#FF8A5B' : '#3DD68C' })),
+          toggle: () => this.setState({ open: isOpen ? null : d.name }) };
+      }),
+      arcs,
+      total: s.mode === 'Despesas' ? 'R$ 6.215,40' : 'R$ 9.850,00',
+      totalLabel: s.mode === 'Despesas' ? 'Total gasto' : 'Total recebido',
+      showForm: s.form,
+      openForm: () => this.setState({ form: true }),
+      closeForm: () => this.setState({ form: false }),
+      swatches: colors.map(([c, n]) => ({ c, name: n, ring: s.sw === c ? '#F3F5F8' : 'transparent', pick: () => this.setState({ sw: c }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

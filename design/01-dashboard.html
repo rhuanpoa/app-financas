@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0A0C11}
+a{color:#4C8DFF;text-decoration:none}a:hover{color:#7AABFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: radial-gradient(120% 45% at 50% 0%, #10224A 0%, #0A0C11 70%); font-family: Inter, system-ui, sans-serif; color: #F3F5F8">
+
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: #0E1117; border-top: 1px solid #1F2430; display: flex; align-items: flex-start; justify-content: space-around; padding-top: 10px; box-sizing: border-box">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #4C8DFF; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Início</a>
+<a href="Contas.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #9AA3B2; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"></rect><path d="M3 10h18M16 15h2"></path></svg>Contas</a>
+<a href="Lancamento.dc.html" aria-label="Novo lançamento" style="width: 52px; height: 52px; margin-top: -6px; border-radius: 50%; background: #4C8DFF; color: #fff; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+<a href="Investimentos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #9AA3B2; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg>Investir</a>
+<a href="Compromissos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #9AA3B2; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Agenda</a>
+</nav>
+<div style="height: 760px; overflow-y: auto; padding: 20px 18px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 36px; height: 36px; border-radius: 50%; background: #1C2A4A; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; color: #A9C6FF">VC</div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 12px; color: #9AA3B2">Olá,</span><span style="font-size: 15px; font-weight: 600">[SEU NOME]</span></div>
+</div>
+<button aria-label="Trocar mês" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #252B38; background: #151922; color: #F3F5F8; font: 500 13px Inter, sans-serif; display: flex; align-items: center; gap: 6px">Dezembro 2026
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 8px">
+<span style="font-size: 13px; color: #9AA3B2">Saldo total em contas</span>
+<span style="font-size: 40px; font-weight: 700; letter-spacing: -1px">R$ 18.430,72</span>
+<span style="font-size: 13px; color: #3DD68C; display: flex; align-items: center; gap: 4px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>R$ 1.204,10 vs mês anterior</span>
+</div>
+<svg viewBox="0 0 354 70" width="354" height="70" aria-hidden="true"><path d="M0 60 L40 58 L70 50 L110 52 L140 40 L180 42 L210 30 L250 34 L280 18 L320 22 L354 8" fill="none" stroke="#4C8DFF" stroke-width="2.5" stroke-linejoin="round"></path><path d="M0 60 L40 58 L70 50 L110 52 L140 40 L180 42 L210 30 L250 34 L280 18 L320 22 L354 8 L354 70 L0 70Z" fill="#4C8DFF" opacity="0.12"></path></svg>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; color: #9AA3B2; display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #3DD68C"></span>Entradas</span>
+<span style="font-size: 20px; font-weight: 600">R$ 9.850,00</span>
+</div>
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; color: #9AA3B2; display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #FF8A5B"></span>Saídas</span>
+<span style="font-size: 20px; font-weight: 600">R$ 6.215,40</span>
+</div>
+</div>
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Previsão do mês</h2><span style="font-size: 12px; color: #9AA3B2">Dezembro 2026</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; color: #C4CAD4">Entrada prevista</span><span style="font-size: 13px; font-weight: 600; color: #3DD68C">88% já entrou</span></div>
+<div style="height: 8px; border-radius: 4px; background: #252B38"><div style="height: 8px; border-radius: 4px; width: 88%; background: #3DD68C"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #9AA3B2"><span>R$ 9.850,00 de R$ 11.200,00</span><span>Faltam R$ 1.350,00</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; color: #C4CAD4">Gasto previsto</span><span style="font-size: 13px; font-weight: 600; color: #FF8A5B">63% já saiu</span></div>
+<div style="height: 8px; border-radius: 4px; background: #252B38"><div style="height: 8px; border-radius: 4px; width: 63%; background: #FF8A5B"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #9AA3B2"><span>R$ 6.215,40 de R$ 9.800,00</span><span>Faltam R$ 3.584,60</span></div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid #1F2430"><span style="font-size: 13px; color: #C4CAD4">Saldo previsto no fim do mês</span><span style="font-size: 15px; font-weight: 600; color: #3DD68C">+ R$ 1.400,00</span></div>
+</div>
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 16px; padding: 14px; display: flex; align-items: center; gap: 14px">
+<svg width="52" height="52" viewBox="0 0 52 52" role="img" aria-label="63% do orçamento usado"><circle cx="26" cy="26" r="21" fill="none" stroke="#252B38" stroke-width="6"></circle><circle cx="26" cy="26" r="21" fill="none" stroke="#3DD68C" stroke-width="6" stroke-linecap="round" stroke-dasharray="83 132" transform="rotate(-90 26 26)"></circle><text x="26" y="30" text-anchor="middle" font-size="12" font-weight="600" fill="#F3F5F8">63%</text></svg>
+<div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15px; font-weight: 600">R$ 3.584,60 livres no orçamento</span><span style="font-size: 12px; color: #9AA3B2">Dentro do planejado para dezembro.</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Gastos por categoria</h2><a href="Categorias.dc.html" style="font-size: 13px">Ver todas</a></div>
+<div style="display: flex; gap: 10px; overflow-x: auto">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="3">
+<div style="min-width: 130px; background: #151922; border: 1px solid #252B38; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="width: 34px; height: 34px; border-radius: 50%; background: {{c.bg}}; display: flex; align-items: center; justify-content: center; color: {{c.color}}; font-weight: 700; font-size: 13px">{{c.ini}}</div>
+<span style="font-size: 13px; font-weight: 500">{{c.name}}</span>
+<span style="font-size: 15px; font-weight: 600">{{c.value}}</span>
+<div style="height: 4px; border-radius: 2px; background: #252B38"><div style="height: 4px; border-radius: 2px; width: {{c.pct}}; background: {{c.color}}"></div></div>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Contas</h2><a href="Contas.dc.html" style="font-size: 13px">Extrato</a></div>
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 16px; display: flex; flex-direction: column">
+<sc-for list="{{accounts}}" as="a" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #1F2430">
+<div style="width: 36px; height: 36px; border-radius: 10px; background: {{a.bg}}; color: {{a.fg}}; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">{{a.ini}}</div>
+<span style="flex: 1; font-size: 14px; font-weight: 500">{{a.name}}</span>
+<span style="font-size: 14px; font-weight: 600">{{a.value}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Próximos vencimentos</h2><a href="Compromissos.dc.html" style="font-size: 13px">Ver tudo</a></div>
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+<div style="display: flex; flex-direction: column; align-items: center; width: 36px"><span style="font-size: 11px; color: #9AA3B2">DEZ</span><span style="font-size: 17px; font-weight: 700">10</span></div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">Notebook · parcela 4/10</span><span style="font-size: 12px; color: #9AA3B2">Cartão Mercado Pago</span></div>
+<span style="font-size: 14px; font-weight: 600; color: #FF8A5B">R$ 420,00</span>
+</div>
+</div>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      cats: [
+        { ini: 'AL', name: 'Alimentação', value: 'R$ 1.820,30', pct: '72%', color: '#FF8A5B', bg: '#3A2218' },
+        { ini: 'MO', name: 'Moradia', value: 'R$ 2.100,00', pct: '95%', color: '#4C8DFF', bg: '#16264A' },
+        { ini: 'TR', name: 'Transporte', value: 'R$ 640,90', pct: '48%', color: '#B58CFF', bg: '#2A1F45' },
+        { ini: 'LZ', name: 'Lazer', value: 'R$ 512,00', pct: '60%', color: '#3DD68C', bg: '#15342A' }
+      ],
+      accounts: [
+        { ini: 'CX', name: 'Caixa', value: 'R$ 6.210,45', bg: '#16264A', fg: '#7AABFF' },
+        { ini: 'BB', name: 'Banco do Brasil', value: 'R$ 8.940,12', bg: '#3A3410', fg: '#F5D547' },
+        { ini: 'MP', name: 'Mercado Pago', value: 'R$ 2.880,15', bg: '#0F3040', fg: '#5CC8F0' },
+        { ini: 'R$', name: 'Dinheiro', value: 'R$ 400,00', bg: '#15342A', fg: '#3DD68C' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

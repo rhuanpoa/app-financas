@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Parcelas e gastos fixos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#0A0C11}
+a{color:#4C8DFF;text-decoration:none}a:hover{color:#7AABFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #0A0C11; font-family: Inter, system-ui, sans-serif; color: #F3F5F8">
+<div style="height: 760px; overflow-y: auto; padding: 20px 18px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Compromissos</h1>
+<a href="Lancamento.dc.html" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #252B38; background: #151922; color: #F3F5F8; font-size: 13px; font-weight: 500; display: flex; align-items: center">+ Cadastrar despesa</a>
+</div>
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #9AA3B2">Falta pagar em dezembro</span><span style="font-size: 28px; font-weight: 700">{{pendente}}</span></div>
+<span style="font-size: 12px; color: #9AA3B2; text-align: right">de {{total}}<br>comprometido</span>
+</div>
+<div style="height: 8px; border-radius: 4px; overflow: hidden; background: #3A2218"><div style="height: 8px; width: {{pagoPct}}; background: #3DD68C"></div></div>
+<div style="display: flex; gap: 16px; font-size: 12px; color: #C4CAD4">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #3DD68C"></span>Já pago {{pago}}</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #FF8A5B"></span>Pendente {{pendente}}</span>
+</div>
+<span style="font-size: 11px; color: #9AA3B2">Ao marcar como pago, o valor sai do previsto e entra no gasto do mês.</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #151922; border: 1px solid #252B38; border-radius: 14px; padding: 4px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+<button onClick="{{t.pick}}" style="height: 38px; border: 0; border-radius: 10px; background: {{t.bg}}; color: {{t.fg}}; font: 600 13px Inter, sans-serif">{{t.label}}</button>
+</sc-for>
+</div>
+<sc-if value="{{isParc}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{parcelas}}" as="p" hint-placeholder-count="4">
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">{{p.name}}</span><span style="font-size: 12px; color: #9AA3B2">{{p.meta}}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span style="font-size: 14px; font-weight: 600; color: #FF8A5B">{{p.value}}</span><span style="font-size: 12px; color: #9AA3B2">{{p.count}}</span></div>
+</div>
+<div style="height: 6px; border-radius: 3px; background: #252B38"><div style="height: 6px; border-radius: 3px; width: {{p.pct}}; background: #FF8A5B"></div></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="font-size: 12px; color: #9AA3B2">{{p.left}}</span>
+<button onClick="{{p.toggle}}" style="height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid {{p.btnBorder}}; background: {{p.btnBg}}; color: {{p.btnFg}}; font: 600 12px Inter, sans-serif; flex-shrink: 0">{{p.btn}}</button></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{isFixo}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{fixos}}" as="f" hint-placeholder-count="5">
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+<div style="display: flex; flex-direction: column; align-items: center; width: 34px"><span style="font-size: 10px; color: #9AA3B2">DIA</span><span style="font-size: 16px; font-weight: 700">{{f.day}}</span></div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 14px; font-weight: 500">{{f.name}}</span><span style="font-size: 12px; color: #9AA3B2">{{f.meta}}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px"><span style="font-size: 14px; font-weight: 600">{{f.value}}</span>
+<button onClick="{{f.toggle}}" style="height: 28px; padding: 0 10px; border-radius: 12px; border: 0; background: {{f.badgeBg}}; color: {{f.badgeFg}}; font: 600 11px Inter, sans-serif">{{f.status}}</button></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: #0E1117; border-top: 1px solid #1F2430; display: flex; align-items: flex-start; justify-content: space-around; padding-top: 10px; box-sizing: border-box">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #9AA3B2; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</a>
+<a href="Contas.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #9AA3B2; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Contas</a>
+<a href="Lancamento.dc.html" aria-label="Novo lançamento" style="width: 52px; height: 52px; margin-top: -6px; border-radius: 50%; background: #4C8DFF; color: #fff; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+<a href="Investimentos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #9AA3B2; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Investir</a>
+<a href="Compromissos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #4C8DFF; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Agenda</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'Parcelas', paid: { 'Aluguel': true, 'Internet': true }, ppaid: {} }; }
+  renderVals() {
+    const s = this.state;
+    const brl = (n) => 'R$ ' + n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const fixosN = { 'Aluguel': 1800, 'Internet': 119.9, 'Conta de luz': 238.4, 'Academia': 99.9, 'Plano de saúde': 640, 'Streaming': 55.9, 'Celular': 59.9 };
+    const parcRaw = [
+      { name: 'Notebook', meta: 'Cartão Mercado Pago · vence dia 10', v: 420, done: 3, of: 10 },
+      { name: 'Geladeira', meta: 'Cartão BB · vence dia 15', v: 350, done: 6, of: 12 },
+      { name: 'Curso online', meta: 'Cartão BB · vence dia 15', v: 150, done: 1, of: 6 },
+      { name: 'Celular novo', meta: 'Caixa · vence dia 20', v: 200, done: 8, of: 10 }
+    ];
+    let total = 0, pago = 0;
+    Object.keys(fixosN).forEach((k) => { total += fixosN[k]; if (s.paid[k]) pago += fixosN[k]; });
+    parcRaw.forEach((p) => { total += p.v; if (s.ppaid[p.name]) pago += p.v; });
+    const fixos = [
+      { day: '03', name: 'Aluguel', meta: 'Moradia · BB', value: 'R$ 1.800,00' },
+      { day: '05', name: 'Internet', meta: 'Moradia · Caixa', value: 'R$ 119,90' },
+      { day: '10', name: 'Conta de luz', meta: 'Moradia · Caixa', value: 'R$ 238,40' },
+      { day: '12', name: 'Academia', meta: 'Saúde · Mercado Pago', value: 'R$ 99,90' },
+      { day: '15', name: 'Plano de saúde', meta: 'Saúde · BB', value: 'R$ 640,00' },
+      { day: '20', name: 'Streaming', meta: 'Lazer · Mercado Pago', value: 'R$ 55,90' },
+      { day: '25', name: 'Celular', meta: 'Moradia · Caixa', value: 'R$ 59,90' }
+    ];
+    return {
+      isParc: s.tab === 'Parcelas', isFixo: s.tab === 'Gastos fixos',
+      tabs: ['Parcelas', 'Gastos fixos'].map((t) => ({ label: t, bg: s.tab === t ? '#252B38' : 'transparent', fg: s.tab === t ? '#F3F5F8' : '#9AA3B2', pick: () => this.setState({ tab: t }) })),
+      total: brl(total), pago: brl(pago), pendente: brl(total - pago), pagoPct: Math.round((pago / total) * 100) + '%',
+      parcelas: parcRaw.map((p) => {
+        const ok = !!s.ppaid[p.name];
+        const done = p.done + (ok ? 1 : 0);
+        const rest = p.of - done;
+        return { name: p.name, meta: p.meta, value: brl(p.v), count: 'Parcela ' + (p.done + 1) + ' de ' + p.of,
+          pct: Math.round((done / p.of) * 100) + '%',
+          left: ok ? 'Paga em 04/12 · faltam ' + rest : (rest === 1 ? 'Falta 1 parcela' : 'Faltam ' + rest + ' parcelas') + ' · ' + brl(rest * p.v),
+          btn: ok ? 'Paga' : 'Marcar como paga', btnBg: ok ? '#15342A' : '#1C212C', btnFg: ok ? '#3DD68C' : '#F3F5F8', btnBorder: ok ? '#15342A' : '#252B38',
+          toggle: () => this.setState({ ppaid: { ...s.ppaid, [p.name]: !ok } }) };
+      }),
+      fixos: fixos.map((f) => {
+        const ok = !!s.paid[f.name];
+        return { ...f, status: ok ? 'Pago' : 'Marcar como pago', badgeBg: ok ? '#15342A' : '#3A2218', badgeFg: ok ? '#3DD68C' : '#FF8A5B',
+          toggle: () => this.setState({ paid: { ...s.paid, [f.name]: !ok } }) };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

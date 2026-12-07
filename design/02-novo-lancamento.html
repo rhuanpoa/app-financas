@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Novo lançamento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#0A0C11}
+a{color:#4C8DFF;text-decoration:none}a:hover{color:#7AABFF}
+input{font-family:Inter,sans-serif}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #0A0C11; font-family: Inter, system-ui, sans-serif; color: #F3F5F8">
+<div style="height: 760px; overflow-y: auto; padding: 20px 18px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Main.dc.html" aria-label="Voltar" style="width: 40px; height: 40px; border-radius: 50%; background: #151922; border: 1px solid #252B38; color: #F3F5F8; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+<h1 style="margin: 0; font-size: 18px; font-weight: 600">Novo lançamento</h1>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #151922; border: 1px solid #252B38; border-radius: 14px; padding: 4px">
+<sc-for list="{{types}}" as="t" hint-placeholder-count="3">
+<button onClick="{{t.pick}}" style="height: 40px; border: 0; border-radius: 10px; background: {{t.bg}}; color: {{t.fg}}; font: 600 13px Inter, sans-serif">{{t.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0">
+<span style="font-size: 13px; color: #9AA3B2">Valor</span>
+<span style="font-size: 42px; font-weight: 700; letter-spacing: -1px; color: {{amountColor}}">R$ 189,90</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="desc" style="font-size: 12px; color: #9AA3B2">Descrição</label>
+<input id="desc" value="Supermercado" style="height: 48px; border-radius: 12px; border: 1px solid #252B38; background: #151922; color: #F3F5F8; padding: 0 14px; font-size: 15px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="font-size: 12px; color: #9AA3B2">Categoria</span><a href="Categorias.dc.html" style="font-size: 12px">+ Nova categoria</a></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="6">
+<button onClick="{{c.pick}}" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: #F3F5F8; font: 500 13px Inter, sans-serif">{{c.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; color: #9AA3B2">Conta</span>
+<button style="height: 48px; border-radius: 12px; border: 1px solid #252B38; background: #151922; color: #F3F5F8; padding: 0 12px; font: 500 14px Inter, sans-serif; display: flex; align-items: center; gap: 8px"><span style="width: 22px; height: 22px; border-radius: 6px; background: #0F3040; color: #5CC8F0; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">MP</span>Mercado Pago</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; color: #9AA3B2">Data</span>
+<button style="height: 48px; border-radius: 12px; border: 1px solid #252B38; background: #151922; color: #F3F5F8; padding: 0 12px; font: 500 14px Inter, sans-serif; text-align: left">04/12/2026</button>
+</div>
+</div>
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 14px; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #1F2430">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">Compra parcelada</span><span style="font-size: 12px; color: #9AA3B2">Divide o valor em parcelas mensais</span></div>
+<button onClick="{{toggleParc}}" aria-label="Compra parcelada" style="width: 48px; height: 28px; border-radius: 14px; border: 0; background: {{parcTrack}}; position: relative"><span style="position: absolute; top: 3px; left: {{parcKnob}}; width: 22px; height: 22px; border-radius: 50%; background: #fff"></span></button>
+</div>
+<sc-if value="{{parc}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #1F2430">
+<span style="font-size: 14px">Número de parcelas</span>
+<div style="display: flex; align-items: center; gap: 10px"><button onClick="{{minus}}" aria-label="Menos parcelas" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid #252B38; background: #1C212C; color: #F3F5F8; font-size: 16px">−</button><span style="font-size: 15px; font-weight: 600; min-width: 64px; text-align: center">{{nParcLabel}}</span><button onClick="{{plus}}" aria-label="Mais parcelas" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid #252B38; background: #1C212C; color: #F3F5F8; font-size: 16px">+</button></div>
+</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px 14px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 500">Repetir lançamento</span><span style="font-size: 12px; color: #9AA3B2">Para entradas e saídas recorrentes</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #0E1117; border: 1px solid #252B38; border-radius: 10px; padding: 3px">
+<sc-for list="{{reps}}" as="r" hint-placeholder-count="3">
+<button onClick="{{r.pick}}" style="height: 34px; border: 0; border-radius: 8px; background: {{r.bg}}; color: {{r.fg}}; font: 600 12px Inter, sans-serif">{{r.label}}</button>
+</sc-for>
+</div>
+<sc-if value="{{isPeriodo}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 14px">Por quantos meses</span>
+<div style="display: flex; align-items: center; gap: 10px"><button onClick="{{mMinus}}" aria-label="Menos meses" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid #252B38; background: #1C212C; color: #F3F5F8; font-size: 16px">−</button><span style="font-size: 15px; font-weight: 600; min-width: 64px; text-align: center">{{mesesLabel}}</span><button onClick="{{mPlus}}" aria-label="Mais meses" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid #252B38; background: #1C212C; color: #F3F5F8; font-size: 16px">+</button></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{atalhos}}" as="a" hint-placeholder-count="4">
+<button onClick="{{a.pick}}" style="height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid {{a.border}}; background: {{a.bg}}; color: #F3F5F8; font: 500 12px Inter, sans-serif">{{a.label}}</button>
+</sc-for>
+</div>
+<div style="background: #0E1117; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 500">{{periodoLabel}}</span><span style="font-size: 12px; color: #9AA3B2">{{periodoTotal}}</span></div>
+</div>
+</sc-if>
+</div>
+</div>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 18px 24px; background: #0A0C11; border-top: 1px solid #1F2430">
+<a href="Main.dc.html" style="height: 52px; border-radius: 14px; background: #4C8DFF; color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center">Salvar lançamento</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { type: 'Despesa', cat: 'Alimentação', parc: false, n: 3, rep: 'Por período', meses: 6 }; }
+  renderVals() {
+    const s = this.state;
+    const colors = { Despesa: '#FF8A5B', Receita: '#3DD68C', Transferência: '#7AABFF' };
+    const catList = s.type === 'Receita'
+      ? ['Salário', 'Freelance', 'Rendimentos', 'Vendas', 'Outros']
+      : ['Alimentação', 'Moradia', 'Transporte', 'Lazer', 'Saúde', 'Educação', 'Outros'];
+    return {
+      types: ['Despesa', 'Receita', 'Transferência'].map((t) => ({
+        label: t, bg: s.type === t ? '#252B38' : 'transparent', fg: s.type === t ? colors[t] : '#9AA3B2',
+        pick: () => this.setState({ type: t, cat: t === 'Receita' ? 'Salário' : 'Alimentação' })
+      })),
+      amountColor: colors[s.type],
+      cats: catList.map((c) => ({
+        label: c, bg: s.cat === c ? '#16264A' : '#151922', border: s.cat === c ? '#4C8DFF' : '#252B38',
+        pick: () => this.setState({ cat: c })
+      })),
+      parc: s.parc, parcTrack: s.parc ? '#4C8DFF' : '#2A303C', parcKnob: s.parc ? '23px' : '3px',
+      reps: ['Não repete', 'Todo mês', 'Por período'].map((r) => ({ label: r, bg: s.rep === r ? '#252B38' : 'transparent', fg: s.rep === r ? '#F3F5F8' : '#9AA3B2', pick: () => this.setState({ rep: r }) })),
+      isPeriodo: s.rep === 'Por período',
+      mesesLabel: s.meses + (s.meses === 1 ? ' mês' : ' meses'),
+      atalhos: [3, 6, 12, 24].map((m) => ({ label: m + ' meses', bg: s.meses === m ? '#16264A' : '#0E1117', border: s.meses === m ? '#4C8DFF' : '#252B38', pick: () => this.setState({ meses: m }) })),
+      periodoLabel: (() => { const ms = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']; const end = 11 + s.meses - 1; return 'De dez/2026 até ' + ms[end % 12] + '/' + (2026 + Math.floor(end / 12)); })(),
+      periodoTotal: s.meses + ' lançamentos de R$ 189,90 · total R$ ' + (189.9 * s.meses).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
+      mMinus: () => this.setState({ meses: Math.max(2, s.meses - 1) }),
+      mPlus: () => this.setState({ meses: Math.min(60, s.meses + 1) }),
+      nParcLabel: s.n + 'x R$ ' + (189.9 / s.n).toFixed(2).replace('.', ','),
+      toggleParc: () => this.setState({ parc: !s.parc }),
+      minus: () => this.setState({ n: Math.max(2, s.n - 1) }),
+      plus: () => this.setState({ n: Math.min(48, s.n + 1) })
+    };
+  }
+}
+</script>
+</body>
+</html>

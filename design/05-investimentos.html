@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Investimentos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#0A0C11}
+a{color:#4C8DFF;text-decoration:none}a:hover{color:#7AABFF}
+input{font-family:Inter,sans-serif}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: radial-gradient(120% 40% at 50% 0%, #0E2E24 0%, #0A0C11 70%); font-family: Inter, system-ui, sans-serif; color: #F3F5F8">
+<div style="height: 760px; overflow-y: auto; padding: 20px 18px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Investimentos</h1>
+<button onClick="{{toggleForm}}" style="height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: #3DD68C; color: #0A0C11; font: 600 13px Inter, sans-serif">{{formBtn}}</button>
+</div>
+<sc-if value="{{showForm}}" hint-placeholder-val="{{ false }}">
+<div style="background: #151922; border: 1px solid #3DD68C; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 15px; font-weight: 600">Cadastrar investimento</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="inv-nome" style="font-size: 12px; color: #9AA3B2">Nome do ativo</label><input id="inv-nome" placeholder="Ex.: CDB Banco X 110% CDI" style="height: 44px; border-radius: 10px; border: 1px solid #252B38; background: #0E1117; color: #F3F5F8; padding: 0 12px; font-size: 14px"></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{kinds}}" as="k" hint-placeholder-count="5"><button onClick="{{k.pick}}" style="height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid {{k.border}}; background: {{k.bg}}; color: #F3F5F8; font: 500 12px Inter, sans-serif">{{k.label}}</button></sc-for></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="inv-val" style="font-size: 12px; color: #9AA3B2">Valor aplicado</label><input id="inv-val" placeholder="R$ 0,00" style="height: 44px; border-radius: 10px; border: 1px solid #252B38; background: #0E1117; color: #F3F5F8; padding: 0 12px; font-size: 14px"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="inv-data" style="font-size: 12px; color: #9AA3B2">Data</label><input id="inv-data" value="04/12/2026" style="height: 44px; border-radius: 10px; border: 1px solid #252B38; background: #0E1117; color: #F3F5F8; padding: 0 12px; font-size: 14px"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: #9AA3B2">Debitar da conta</span><button style="height: 44px; border-radius: 10px; border: 1px solid #252B38; background: #0E1117; color: #F3F5F8; padding: 0 12px; font: 500 14px Inter, sans-serif; text-align: left">Banco do Brasil · saldo R$ 8.940,12</button></div>
+<button onClick="{{toggleForm}}" style="height: 44px; border-radius: 12px; border: 0; background: #3DD68C; color: #0A0C11; font: 600 14px Inter, sans-serif">Salvar investimento</button>
+</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 4px 0">
+<span style="font-size: 13px; color: #9AA3B2">Patrimônio investido</span>
+<span style="font-size: 36px; font-weight: 700; letter-spacing: -1px">R$ 42.760,30</span>
+<span style="font-size: 13px; color: #3DD68C">+ R$ 3.118,45 de rendimento (7,9%)</span>
+</div>
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 14px; font-weight: 600">Alocação da carteira</span>
+<div style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px">
+<sc-for list="{{alloc}}" as="a" hint-placeholder-count="4"><div style="width: {{a.pct}}; background: {{a.color}}"></div></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px">
+<sc-for list="{{alloc}}" as="a" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 8px; font-size: 12px"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{a.color}}"></span><span style="flex: 1; color: #C4CAD4">{{a.name}}</span><span style="font-weight: 600">{{a.pct}}</span></div></sc-for>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #9AA3B2">Aportes em dezembro</span><span style="font-size: 17px; font-weight: 600">R$ 1.500,00</span></div>
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #9AA3B2">Meta do ano</span><span style="font-size: 17px; font-weight: 600">R$ 18.000,00</span></div>
+</div>
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Meus ativos</h2>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{assets}}" as="i" hint-placeholder-count="5">
+<div style="background: #151922; border: 1px solid #252B38; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+<span style="width: 4px; align-self: stretch; border-radius: 2px; background: {{i.color}}"></span>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 14px; font-weight: 500">{{i.name}}</span><span style="font-size: 12px; color: #9AA3B2">{{i.meta}}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span style="font-size: 14px; font-weight: 600">{{i.value}}</span><span style="font-size: 12px; color: #3DD68C">{{i.gain}}</span></div>
+</div>
+</sc-for>
+</div>
+</div>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: #0E1117; border-top: 1px solid #1F2430; display: flex; align-items: flex-start; justify-content: space-around; padding-top: 10px; box-sizing: border-box">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #9AA3B2; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</a>
+<a href="Contas.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #9AA3B2; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Contas</a>
+<a href="Lancamento.dc.html" aria-label="Novo lançamento" style="width: 52px; height: 52px; margin-top: -6px; border-radius: 50%; background: #4C8DFF; color: #fff; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+<a href="Investimentos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #4C8DFF; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Investir</a>
+<a href="Compromissos.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #9AA3B2; min-width: 56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Agenda</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { form: false, kind: 'Renda fixa' }; }
+  renderVals() {
+    const s = this.state;
+    return {
+      showForm: s.form,
+      formBtn: s.form ? 'Fechar' : '+ Cadastrar',
+      toggleForm: () => this.setState({ form: !s.form }),
+      kinds: ['Renda fixa', 'Tesouro', 'Ações', 'FIIs', 'Reserva'].map((k) => ({ label: k, bg: s.kind === k ? '#15342A' : '#0E1117', border: s.kind === k ? '#3DD68C' : '#252B38', pick: () => this.setState({ kind: k }) })),
+      alloc: [
+        { name: 'Renda fixa', pct: '45%', color: '#3DD68C' },
+        { name: 'Tesouro Direto', pct: '25%', color: '#4C8DFF' },
+        { name: 'Ações', pct: '18%', color: '#FF8A5B' },
+        { name: 'FIIs', pct: '12%', color: '#B58CFF' }
+      ],
+      assets: [
+        { name: 'CDB 110% CDI', meta: 'Renda fixa · Banco do Brasil', value: 'R$ 12.480,00', gain: '+ 9,8%', color: '#3DD68C' },
+        { name: 'Tesouro Selic 2029', meta: 'Tesouro · Caixa', value: 'R$ 10.690,10', gain: '+ 8,4%', color: '#4C8DFF' },
+        { name: 'Reserva de emergência', meta: 'Renda fixa · Mercado Pago', value: 'R$ 6.760,00', gain: '+ 7,1%', color: '#3DD68C' },
+        { name: 'Ações (carteira)', meta: 'Ações · Corretora', value: 'R$ 7.700,00', gain: '+ 5,2%', color: '#FF8A5B' },
+        { name: 'Fundos imobiliários', meta: 'FIIs · Corretora', value: 'R$ 5.130,20', gain: '+ 6,3%', color: '#B58CFF' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

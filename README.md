@@ -1,56 +1,74 @@
-# Welcome to your Expo app 👋
+# Finanças
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App de finanças pessoais (Expo + Supabase), publicado como site no GitHub Pages e instalável no iPhone como app (PWA).
+A especificação está em [CLAUDE.md](CLAUDE.md) e as telas de referência em [design/](design/).
 
-## Get started
+## Rodar localmente
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```powershell
+npm install
+copy .env.example .env.local   # preencha com a URL e a chave pública do Supabase
+npm run web
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Banco (Supabase)
 
-### Other setup steps
+Projeto `app-financas` (ref `hoziwzzrmnaktkijhaan`, região sa-east-1).
+As migrações ficam em [supabase/migrations/](supabase/migrations/) e já foram aplicadas.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+- Todas as tabelas têm RLS (`user_id = auth.uid()`). As FKs são compostas `(id, user_id)`, então um registro não consegue apontar para dados de outro usuário.
+- Views: `saldos_contas` (regra 1), `resumo_mes` (regras 2 e 3) e `gastos_categoria_mes` (regra 8).
+- Categorias padrão são criadas automaticamente quando um usuário é criado.
+- Depois de mudar o schema, regenere `src/types/database.ts`.
 
-## Learn more
+### Usuário (sem cadastro pelo app)
 
-To learn more about developing your project with Expo, look at the following resources:
+O app só tem login. O usuário é criado no painel do Supabase:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+1. **Authentication → Users → Add user → Create new user**: informe e-mail e senha e marque **Auto Confirm User**.
+2. **Authentication → Sign In / Providers**: desligue **Allow new users to sign up**. Com isso ninguém mais consegue criar conta, nem chamando a API direto.
 
-## Join the community
+Como não há cadastro nem link por e-mail, a opção **Confirm email** e a URL Configuration não importam.
 
-Join our community of developers creating universal apps.
+## Atalho do iPhone (Apple Pay)
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Compras feitas com Apple Pay viram lançamentos pagos automaticamente, por uma automação **Transação** do app Atalhos.
+No app, abra **Início → Atalho do iPhone** para:
+
+1. cadastrar a conta/cartão e o **nome do cartão na Carteira** (a compra vai para a conta cujo nome de cartão bate; senão, para a conta padrão ★);
+2. gerar o **token** (aparece uma vez só; gerar outro invalida o anterior);
+3. seguir o passo a passo da automação, com a URL e a chave para copiar.
+
+O atalho faz `POST /rest/v1/rpc/registrar_compra_atalho` com o cabeçalho `apikey` (chave pública) e o corpo:
+
+```json
+{ "token": "...", "valor": "R$ 6,59", "estabelecimento": "ARMAZEM", "cartao": "Itaú" }
+```
+
+e recebe `{ "ok": true, "mensagem": "R$ 6,59 em ARMAZEM registrado (Outros · Itaú)." }`.
+
+- A categoria é a da última compra no mesmo estabelecimento (na primeira vez, "Outros").
+- A mesma compra repetida em até 2 minutos não é duplicada.
+- O banco guarda só o hash do token. A função não lança erro: responde `ok: false` com a mensagem para a notificação.
+
+## Publicar no GitHub Pages
+
+O workflow [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml) gera o build web e publica a cada push na `main`.
+
+1. No GitHub: **Settings → Pages → Source: GitHub Actions**.
+2. Em **Settings → Secrets and variables → Actions → Variables**, crie:
+   - `EXPO_PUBLIC_SUPABASE_URL`
+   - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+
+O site fica em `https://<usuario>.github.io/app-financas/`.
+Para instalar no iPhone: abra o site no Safari → **Compartilhar → Adicionar à Tela de Início**.
+
+O build ([tools/pos-build-web.mjs](tools/pos-build-web.mjs)) também:
+- gera o `manifest.json` e as meta tags do iOS;
+- copia `index.html` para `404.html`, para links diretos funcionarem no Pages.
+
+Para testar o build web localmente com o caminho base:
+
+```powershell
+$env:EXPO_BASE_URL = "/app-financas"; npm run export:web
+```
