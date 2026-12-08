@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
+  ScrollView,
   Text as RNText,
   TextInput,
   View,
@@ -36,8 +38,96 @@ export function Tela({ children, style, ...props }: ViewProps) {
   );
 }
 
+/** Tela com rolagem e "puxar para atualizar". */
+export function TelaRolavel({
+  children,
+  atualizando = false,
+  onAtualizar,
+}: {
+  children: ReactNode;
+  atualizando?: boolean;
+  onAtualizar?: () => void;
+}) {
+  return (
+    <SafeAreaView style={estilos.tela} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={[estilos.telaConteudo, { flexGrow: 1, paddingBottom: espaco.xxl }]}
+        refreshControl={
+          onAtualizar ? (
+            <RefreshControl
+              refreshing={atualizando}
+              onRefresh={onAtualizar}
+              tintColor={cores.textoSecundario}
+            />
+          ) : undefined
+        }>
+        {children}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
 export function Cartao({ style, ...props }: ViewProps) {
   return <View {...props} style={[estilos.cartao, style]} />;
+}
+
+/** Chip/pílula (filtros, seleção de opção). */
+export function Chip({
+  rotulo,
+  ativo,
+  onPress,
+  cor,
+}: {
+  rotulo: string;
+  ativo: boolean;
+  onPress: () => void;
+  /** Cor de destaque quando ativo (padrão: azul). */
+  cor?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: ativo }}
+      onPress={onPress}
+      style={[
+        estilos.chip,
+        ativo && { borderColor: cor ?? cores.destaque, backgroundColor: cores.destaqueFundo },
+      ]}>
+      <RNText style={estilos.chipTexto}>{rotulo}</RNText>
+    </Pressable>
+  );
+}
+
+/** Controle segmentado (ex.: Tudo / Entradas / Saídas). */
+export function Segmentado<T extends string>({
+  opcoes,
+  valor,
+  onChange,
+}: {
+  opcoes: readonly T[];
+  valor: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <View style={estilos.segmentado} accessibilityRole="tablist">
+      {opcoes.map((o) => {
+        const ativo = o === valor;
+        return (
+          <Pressable
+            key={o}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: ativo }}
+            onPress={() => onChange(o)}
+            style={[estilos.segmento, ativo && { backgroundColor: cores.borda }]}>
+            <RNText
+              style={[estilos.segmentoTexto, { color: ativo ? cores.texto : cores.textoSecundario }]}>
+              {o}
+            </RNText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }
 
 export function Campo({ rotulo, style, ...props }: TextInputProps & { rotulo: string }) {
@@ -134,4 +224,26 @@ const estilos = StyleSheet.create({
     borderColor: cores.borda,
   },
   botaoTexto: { fontFamily: fontes.semibold, fontSize: 16, color: '#fff' },
+  chip: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: raio.chip,
+    borderWidth: 1,
+    borderColor: cores.borda,
+    backgroundColor: cores.cartao,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipTexto: { fontFamily: fontes.medio, fontSize: 13, color: cores.texto },
+  segmentado: {
+    flexDirection: 'row',
+    gap: 4,
+    padding: 3,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: cores.borda,
+    backgroundColor: cores.cartao,
+  },
+  segmento: { height: 28, paddingHorizontal: 10, borderRadius: 7, justifyContent: 'center' },
+  segmentoTexto: { fontFamily: fontes.medio, fontSize: 12 },
 });

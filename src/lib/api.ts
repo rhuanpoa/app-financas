@@ -1,0 +1,227 @@
+// Consultas ao Supabase (TanStack Query). Valores sempre em centavos.
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { supabase } from '@/lib/supabase';
+import type { Enums, Tables } from '@/types/database';
+
+export type Conta = Tables<'contas'>;
+export type Categoria = Tables<'categorias'>;
+export type SaldoConta = {
+  conta_id: string;
+  nome: string;
+  tipo: Enums<'tipo_conta'>;
+  cor: string;
+  arquivada: boolean;
+  saldo_centavos: number;
+};
+
+/** Chaves usadas para invalidar o cache depois de gravar algo. */
+export const chaves = {
+  contas: ['contas'] as const,
+  saldos: ['saldos'] as const,
+  categorias: ['categorias'] as const,
+  lancamentos: ['lancamentos'] as const,
+};
+
+export function useInvalidarFinancas() {
+  const qc = useQueryClient();
+  return () =>
+    Promise.all(
+      [chaves.contas, chaves.saldos, chaves.lancamentos].map((k) =>
+        qc.invalidateQueries({ queryKey: k }),
+      ),
+    );
+}
+
+async function ok<T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {
+  const { data, error } = await p;
+  if (error) throw error;
+  return data as T;
+}
+
+export function useContas(incluirArquivadas = false) {
+  return useQuery({
+    queryKey: [...chaves.contas, { incluirArquivadas }],
+    queryFn: () => {
+      let q = supabase.from('contas').select('*').order('created_at');
+      if (!incluirArquivadas) q = q.eq('arquivada', false);
+      return ok<Conta[]>(q);
+    },
+  });
+}
+
+export function useConta(id: string | undefined) {
+  return useQuery({
+    queryKey: [...chaves.contas, 'uma', id],
+    enabled: !!id,
+    queryFn: () => ok<Conta>(supabase.from('contas').select('*').eq('id', id!).single()),
+  });
+}
+
+export function useSaldos() {
+  return useQuery({
+    queryKey: chaves.saldos,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('saldos_contas')
+        .select('conta_id, nome, tipo, cor, arquivada, saldo_centavos')
+        .eq('arquivada', false);
+      if (error) throw error;
+      // Colunas de view vêm como anuláveis nos tipos gerados; na prática não são.
+      return (data ?? []).map(
+        (s): SaldoConta => ({
+          conta_id: s.conta_id!,
+          nome: s.nome ?? '',
+          tipo: s.tipo!,
+          cor: s.cor ?? '#4C8DFF',
+          arquivada: !!s.arquivada,
+          saldo_centavos: s.saldo_centavos ?? 0,
+        }),
+      );
+    },
+  });
+}
+
+export function useCategorias(tipo?: Enums<'tipo_categoria'>) {
+  return useQuery({
+    queryKey: [...chaves.categorias, tipo ?? 'todas'],
+    queryFn: () => {
+      let q = supabase.from('categorias').select('*').order('nome');
+      if (tipo) q = q.eq('tipo', tipo);
+      return ok<Categoria[]>(q);
+    },
+  });
+}
+
+// ---------------------------------------------------------------- extrato
+
+/** Primeiro e último dia do mês de `ref`, no formato do Postgres (aaaa-mm-dd). */
+export function limitesDoMes(ref = new Date()) {
+  const a = ref.getFullYear();
+  const m = ref.getMonth();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const ultimo = new Date(a, m + 1, 0).getDate();
+  return { inicio: `${a}-${pad(m + 1)}-01`, fim: `${a}-${pad(m + 1)}-${pad(ultimo)}` };
+}
+
+export type LancamentoExtrato = {
+  id: string;
+  tipo: Enums<'tipo_lancamento'>;
+  descricao: string;
+  valor_centavos: number;
+  data_vencimento: string;
+  data_pagamento: string | null;
+  status: Enums<'status_lancamento'>;
+  conta_id: string;
+  conta_destino_id: string | null;
+  categoria_id: string | null;
+  recorrencia_id: string | null;
+  parcelamento_id: string | null;
+  parcela_numero: number | null;
+  investimento_id: string | null;
+  origem: string;
+  categoria: { nome: string; cor: string } | null;
+  conta: { nome: string } | null;
+  destino: { nome: string } | null;
+  parcelamento: { num_parcelas: number } | null;
+};
+
+const SELECT_EXTRATO = `
+  id, tipo, descricao, valor_centavos, data_vencimento, data_pagamento, status,
+  conta_id, conta_destino_id, categoria_id, recorrencia_id, parcelamento_id, parcela_numero,
+  investimento_id, origem,
+  categoria:categorias!lancamentos_categoria_id_user_id_fkey ( nome, cor ),
+  conta:contas!lancamentos_conta_id_user_id_fkey ( nome ),
+  destino:contas!lancamentos_conta_destino_id_user_id_fkey ( nome ),
+  parcelamento:parcelamentos!lancamentos_parcelamento_id_user_id_fkey ( num_parcelas )
+`;
+
+/** Lançamentos pagos (o que já aconteceu), mais recentes primeiro. contaId = null → todas. */
+export function useExtrato(contaId: string | null) {
+  return useQuery({
+    queryKey: [...chaves.lancamentos, 'extrato', contaId ?? 'todas'],
+    queryFn: () => {
+      let q = supabase
+        .from('lancamentos')
+        .select(SELECT_EXTRATO)
+        .eq('status', 'pago')
+        .order('data_pagamento', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (contaId) q = q.or(`conta_id.eq.${contaId},conta_destino_id.eq.${contaId}`);
+      return ok<LancamentoExtrato[]>(q as never);
+    },
+  });
+}
+
+export function useLancamento(id: string | undefined) {
+  return useQuery({
+    queryKey: [...chaves.lancamentos, 'um', id],
+    enabled: !!id,
+    queryFn: () =>
+      ok<LancamentoExtrato>(
+        supabase.from('lancamentos').select(SELECT_EXTRATO).eq('id', id!).single() as never,
+      ),
+  });
+}
+
+/** Movimentos pagos no mês, para "Entrou no mês" / "Saiu no mês". */
+export function useMovimentoDoMes(ref = new Date()) {
+  const { inicio, fim } = limitesDoMes(ref);
+  return useQuery({
+    queryKey: [...chaves.lancamentos, 'mes', inicio],
+    queryFn: () =>
+      ok<
+        Pick<LancamentoExtrato, 'tipo' | 'valor_centavos' | 'conta_id' | 'conta_destino_id'>[]
+      >(
+        supabase
+          .from('lancamentos')
+          .select('tipo, valor_centavos, conta_id, conta_destino_id')
+          .eq('status', 'pago')
+          .gte('data_pagamento', inicio)
+          .lte('data_pagamento', fim),
+      ),
+  });
+}
+
+/**
+ * Sentido de um lançamento do ponto de vista de uma conta (ou de todas, contaId = null).
+ * Transferência entre contas próprias: sai de uma e entra na outra.
+ */
+export function sentido(
+  l: Pick<LancamentoExtrato, 'tipo' | 'conta_id' | 'conta_destino_id'>,
+  contaId: string | null,
+): 'entrada' | 'saida' {
+  if (l.tipo === 'receita') return 'entrada';
+  if (l.tipo === 'despesa') return 'saida';
+  if (contaId && l.conta_destino_id === contaId) return 'entrada';
+  return 'saida';
+}
+
+/**
+ * Entrou/saiu no mês. Para uma conta, transferências contam (movem o saldo dela).
+ * Para todas as contas, transferências entre contas próprias se anulam e ficam fora
+ * (regra 6); a saída para investimento conta como saída.
+ */
+export function resumirMes(
+  movimentos: Pick<LancamentoExtrato, 'tipo' | 'valor_centavos' | 'conta_id' | 'conta_destino_id'>[],
+  contaId: string | null,
+) {
+  let entrou = 0;
+  let saiu = 0;
+  for (const l of movimentos) {
+    if (contaId) {
+      if (l.conta_id === contaId) {
+        if (l.tipo === 'receita') entrou += l.valor_centavos;
+        else saiu += l.valor_centavos;
+      } else if (l.conta_destino_id === contaId) {
+        entrou += l.valor_centavos;
+      }
+    } else if (l.tipo === 'receita') {
+      entrou += l.valor_centavos;
+    } else if (l.tipo === 'despesa' || (l.tipo === 'transferencia' && !l.conta_destino_id)) {
+      saiu += l.valor_centavos;
+    }
+  }
+  return { entrou, saiu };
+}

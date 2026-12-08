@@ -68,6 +68,8 @@ function Navegacao() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="novo-lancamento" options={{ presentation: 'modal' }} />
         <Stack.Screen name="atalho" />
+        <Stack.Screen name="conta/[id]" />
+        <Stack.Screen name="lancamento/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!logado}>
         <Stack.Screen name="(auth)" />
