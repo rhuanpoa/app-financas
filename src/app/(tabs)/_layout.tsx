@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Texto } from '@/components/ui';
 import { IconeAba, type NomeIcone } from '@/components/icones';
+import { useEstenderRecorrencias } from '@/lib/api';
 import { cores, fontes } from '@/theme';
 
 const abas: { name: string; titulo: string; icone: NomeIcone }[] = [
@@ -14,6 +15,7 @@ const abas: { name: string; titulo: string; icone: NomeIcone }[] = [
 ];
 
 export default function TabsLayout() {
+  useEstenderRecorrencias();
   return (
     <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BarraInferior {...props} />}>
       {abas.map((a) => (

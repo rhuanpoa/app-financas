@@ -98,18 +98,26 @@ export function Chip({
   );
 }
 
-/** Controle segmentado (ex.: Tudo / Entradas / Saídas). */
+/**
+ * Controle segmentado (ex.: Tudo / Entradas / Saídas).
+ * `grande`: ocupa a largura toda com opções iguais (ex.: Despesa / Receita / Transferência).
+ */
 export function Segmentado<T extends string>({
   opcoes,
   valor,
   onChange,
+  grande,
+  corAtiva,
 }: {
   opcoes: readonly T[];
   valor: T;
   onChange: (v: T) => void;
+  grande?: boolean;
+  /** Cor do texto da opção ativa (padrão: cor do texto). */
+  corAtiva?: (v: T) => string;
 }) {
   return (
-    <View style={estilos.segmentado} accessibilityRole="tablist">
+    <View style={[estilos.segmentado, grande && estilos.segmentadoGrande]} accessibilityRole="tablist">
       {opcoes.map((o) => {
         const ativo = o === valor;
         return (
@@ -118,14 +126,82 @@ export function Segmentado<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: ativo }}
             onPress={() => onChange(o)}
-            style={[estilos.segmento, ativo && { backgroundColor: cores.borda }]}>
+            style={[
+              estilos.segmento,
+              grande && estilos.segmentoGrande,
+              ativo && { backgroundColor: cores.borda },
+            ]}>
             <RNText
-              style={[estilos.segmentoTexto, { color: ativo ? cores.texto : cores.textoSecundario }]}>
+              style={[
+                estilos.segmentoTexto,
+                grande && estilos.segmentoTextoGrande,
+                { color: ativo ? (corAtiva?.(o) ?? cores.texto) : cores.textoSecundario },
+              ]}>
               {o}
             </RNText>
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** Interruptor liga/desliga. */
+export function Interruptor({
+  ligado,
+  onChange,
+  rotulo,
+}: {
+  ligado: boolean;
+  onChange: (v: boolean) => void;
+  rotulo: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={rotulo}
+      accessibilityState={{ checked: ligado }}
+      onPress={() => onChange(!ligado)}
+      hitSlop={8}
+      style={[estilos.interruptor, { backgroundColor: ligado ? cores.destaque : cores.inativo }]}>
+      <View style={[estilos.interruptorBolinha, { left: ligado ? 23 : 3 }]} />
+    </Pressable>
+  );
+}
+
+/** Contador com botões − e + (ex.: número de parcelas). */
+export function Contador({
+  rotulo,
+  valor,
+  min,
+  max,
+  onChange,
+  texto,
+}: {
+  rotulo: string;
+  valor: number;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+  /** Texto mostrado no meio (padrão: o número). */
+  texto?: string;
+}) {
+  const botao = (sinal: '−' | '+', novo: number, desabilitado: boolean) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${sinal === '+' ? 'Mais' : 'Menos'} ${rotulo}`}
+      disabled={desabilitado}
+      onPress={() => onChange(novo)}
+      hitSlop={6}
+      style={[estilos.contadorBotao, desabilitado && { opacity: 0.4 }]}>
+      <RNText style={estilos.contadorSinal}>{sinal}</RNText>
+    </Pressable>
+  );
+  return (
+    <View style={estilos.contador}>
+      {botao('−', valor - 1, valor <= min)}
+      <RNText style={estilos.contadorTexto}>{texto ?? valor}</RNText>
+      {botao('+', valor + 1, valor >= max)}
     </View>
   );
 }
@@ -247,4 +323,35 @@ const estilos = StyleSheet.create({
   },
   segmento: { height: 28, paddingHorizontal: 10, borderRadius: 7, justifyContent: 'center' },
   segmentoTexto: { fontFamily: fontes.medio, fontSize: 12 },
+  segmentadoGrande: { borderRadius: raio.item, padding: 4 },
+  segmentoGrande: { flex: 1, height: 40, borderRadius: 10, alignItems: 'center' },
+  segmentoTextoGrande: { fontFamily: fontes.semibold, fontSize: 13 },
+  interruptor: { width: 48, height: 28, borderRadius: 14 },
+  interruptorBolinha: {
+    position: 'absolute',
+    top: 3,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#fff',
+  },
+  contador: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  contadorBotao: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: cores.borda,
+    backgroundColor: '#1C212C',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  contadorSinal: { color: cores.texto, fontSize: 18, fontFamily: fontes.medio, lineHeight: 20 },
+  contadorTexto: {
+    minWidth: 76,
+    textAlign: 'center',
+    color: cores.texto,
+    fontFamily: fontes.semibold,
+    fontSize: 15,
+  },
 });

@@ -482,6 +482,22 @@ export type Database = {
     }
     Functions: {
       centavos_para_brl: { Args: { v: number }; Returns: string }
+      criar_lancamento: {
+        Args: {
+          p_tipo: Database["public"]["Enums"]["tipo_lancamento"]
+          p_descricao: string
+          p_valor_centavos: number
+          p_data: string
+          p_conta_id: string
+          p_categoria_id?: string | null
+          p_conta_destino_id?: string | null
+          p_num_parcelas?: number
+          p_repetir?: string
+          p_meses?: number | null
+        }
+        Returns: Json
+      }
+      estender_recorrencias: { Args: never; Returns: number }
       gerar_token_atalho: { Args: { conta_padrao?: string }; Returns: string }
       registrar_compra_atalho: {
         Args: {

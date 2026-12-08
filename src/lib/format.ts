@@ -48,3 +48,43 @@ export function parseData(texto: string): string | null {
   if (d.getUTCDate() !== Number(dia) || d.getUTCMonth() !== Number(mes) - 1) return null;
   return `${ano}-${mes}-${dia}`;
 }
+
+// ---------------------------------------------------------------- datas (aaaa-mm-dd)
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** Data de hoje (fuso do aparelho) no formato do Postgres: "2026-12-08". */
+export function hojeISO(somarDias = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + somarDias);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+/**
+ * Mesma regra do banco (public.data_no_mes): `meses` meses depois de `iso`, no mesmo dia;
+ * dias 29–31 caem no último dia em meses mais curtos (31/01 + 1 mês → 28/02).
+ */
+export function somarMeses(iso: string, meses: number): string {
+  const [a, m, d] = iso.split('-').map(Number);
+  const total = a * 12 + (m - 1) + meses;
+  const ano = Math.floor(total / 12);
+  const mes = (total % 12) + 1;
+  const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  return `${ano}-${pad2(mes)}-${pad2(Math.min(d, ultimo))}`;
+}
+
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+/** "2026-12-08" → "dez/2026" */
+export function mesAno(iso: string): string {
+  const [a, m] = iso.split('-').map(Number);
+  return `${MESES_CURTOS[m - 1]}/${a}`;
+}
+
+/** Máscara de data enquanto digita: "08122026" → "08/12/2026". */
+export function mascaraData(texto: string): string {
+  const d = texto.replace(/\D/g, '').slice(0, 8);
+  if (d.length <= 2) return d;
+  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
+  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
+}

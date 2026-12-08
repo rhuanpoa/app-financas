@@ -225,3 +225,24 @@ export function resumirMes(
   }
   return { entrou, saiu };
 }
+
+// ---------------------------------------------------------------- recorrências
+
+/**
+ * Ao abrir o app: completa as recorrências "todo mês" para ficarem sempre 12 meses à frente
+ * (regra 5). Roda uma vez por sessão; se gerou algo, atualiza as listas.
+ */
+export function useEstenderRecorrencias() {
+  const invalidar = useInvalidarFinancas();
+  return useQuery({
+    queryKey: ['estender-recorrencias'],
+    staleTime: Infinity,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('estender_recorrencias');
+      if (error) throw error;
+      if (data && data > 0) await invalidar();
+      return data ?? 0;
+    },
+  });
+}
