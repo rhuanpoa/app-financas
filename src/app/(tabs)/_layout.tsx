@@ -1,5 +1,5 @@
 import { router, Tabs } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Texto } from '@/components/ui';
@@ -54,7 +54,13 @@ function BarraInferior({ state, navigateToTab }: BarraProps) {
   };
 
   return (
-    <View style={[estilos.barra, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+    // No web (PWA) a área do indicador de início já é reservada pelo CSS do #root
+    // (tools/pos-build-web.mjs); somar o inset aqui deixaria o espaço em dobro.
+    <View
+      style={[
+        estilos.barra,
+        { paddingBottom: Platform.OS === 'web' ? 8 : Math.max(insets.bottom, 8) },
+      ]}>
       {botao(abas[0])}
       {botao(abas[1])}
       <View style={estilos.aba}>

@@ -37,15 +37,31 @@ const tags = [
   `<link rel="apple-touch-icon" href="${base}/icon.png">`,
   '<meta name="apple-mobile-web-app-capable" content="yes">',
   '<meta name="mobile-web-app-capable" content="yes">',
-  '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
+  // "black" (e não "black-translucent"): o iOS reserva a área do relógio/bateria e o app
+  // começa logo abaixo dela. Com "translucent" o conteúdo ficava atrás da barra de status.
+  '<meta name="apple-mobile-web-app-status-bar-style" content="black">',
   '<meta name="apple-mobile-web-app-title" content="Finanças">',
+  // Encaixe na tela do iPhone instalado:
+  // - fundo escuro em html/body (antes sobrava uma faixa branca embaixo);
+  // - #root reserva a área do indicador de início (env(safe-area-inset-bottom)) com a cor
+  //   da barra de abas, para ela não ficar por baixo do indicador;
+  // - sem "bounce" da página inteira.
+  `<style id="pwa-iphone">
+      html, body { background-color: #0A0C11; overscroll-behavior: none; }
+      #root {
+        box-sizing: border-box;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background-color: #151922;
+      }
+    </style>`,
 ].join('\n    ');
 
 let html = readFileSync(indexPath, 'utf8');
 if (!html.includes('rel="manifest"')) {
   html = html.replace('</head>', `    ${tags}\n  </head>`);
 }
-// Cobre o notch no modo tela cheia do iPhone.
+html = html.replace('<html lang="en">', '<html lang="pt-BR">');
+// viewport-fit=cover: a página ocupa a tela toda e o env(safe-area-inset-*) passa a valer.
 html = html.replace(/<meta name="viewport" content="([^"]*)"/, (m, c) =>
   c.includes('viewport-fit') ? m : `<meta name="viewport" content="${c}, viewport-fit=cover"`,
 );
