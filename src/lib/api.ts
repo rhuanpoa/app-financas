@@ -431,3 +431,74 @@ export function useProximosVencimentos(limite = 5) {
       ),
   });
 }
+
+// ---------------------------------------------------------------- investimentos
+
+export type Investimento = Tables<'investimentos'>;
+export const chaveInvestimentos = ['investimentos'] as const;
+
+export function useInvestimentos() {
+  return useQuery({
+    queryKey: chaveInvestimentos,
+    queryFn: () =>
+      ok<Investimento[]>(
+        supabase.from('investimentos').select('*').order('valor_atual_centavos', { ascending: false }),
+      ),
+  });
+}
+
+/** Regra 7: grava o investimento e a saída da conta de origem (se escolhida). */
+export function useCriarInvestimento() {
+  const qc = useQueryClient();
+  const invalidar = useInvalidarFinancas();
+  return useMutation({
+    mutationFn: async (dados: {
+      nome: string;
+      tipo: Enums<'tipo_investimento'>;
+      valorCentavos: number;
+      data: string;
+      contaId: string | null;
+      instituicao?: string;
+    }) => {
+      const { data, error } = await supabase.rpc('criar_investimento', {
+        p_nome: dados.nome,
+        p_tipo: dados.tipo,
+        p_valor_centavos: dados.valorCentavos,
+        p_data: dados.data,
+        p_conta_origem_id: dados.contaId,
+        p_instituicao: dados.instituicao ?? null,
+      });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: chaveInvestimentos }), invalidar()]),
+  });
+}
+
+/** Atualiza nome, instituição e valor atual (o rendimento é valor atual − aplicado). */
+export function useAtualizarInvestimento() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...campos
+    }: { id: string; nome?: string; instituicao?: string | null; valor_atual_centavos?: number }) => {
+      const { error } = await supabase.from('investimentos').update(campos).eq('id', id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: chaveInvestimentos }),
+  });
+}
+
+/** Excluir apaga também a saída da conta (cascade): o dinheiro volta para o saldo. */
+export function useExcluirInvestimento() {
+  const qc = useQueryClient();
+  const invalidar = useInvalidarFinancas();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('investimentos').delete().eq('id', id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: chaveInvestimentos }), invalidar()]),
+  });
+}

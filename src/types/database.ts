@@ -497,6 +497,17 @@ export type Database = {
         }
         Returns: Json
       }
+      criar_investimento: {
+        Args: {
+          p_nome: string
+          p_tipo: Database["public"]["Enums"]["tipo_investimento"]
+          p_valor_centavos: number
+          p_data: string
+          p_conta_origem_id?: string | null
+          p_instituicao?: string | null
+        }
+        Returns: string
+      }
       estender_recorrencias: { Args: never; Returns: number }
       gerar_token_atalho: { Args: { conta_padrao?: string }; Returns: string }
       registrar_compra_atalho: {
