@@ -508,6 +508,21 @@ export type Database = {
         }
         Returns: string
       }
+      editar_recorrencia: {
+        Args: {
+          p_recorrencia_id: string
+          p_a_partir: string
+          p_descricao: string
+          p_valor_centavos: number
+          p_conta_id: string
+          p_categoria_id?: string | null
+        }
+        Returns: number
+      }
+      encerrar_recorrencia: {
+        Args: { p_recorrencia_id: string; p_ultima: string }
+        Returns: number
+      }
       estender_recorrencias: { Args: never; Returns: number }
       gerar_token_atalho: { Args: { conta_padrao?: string }; Returns: string }
       registrar_compra_atalho: {

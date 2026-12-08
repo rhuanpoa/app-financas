@@ -32,6 +32,9 @@ declare
   v bigint;
   inv uuid;
   saldo_antes bigint;
+  rec uuid;
+  datas date[];
+  texto text;
 
 begin
   -- -------------------------------------------------------------- cadastro
@@ -138,6 +141,43 @@ begin
     select data_vencimento from public.lancamentos where descricao = 'Aluguel' group by 1 having count(*) > 1) d;
   assert n = 0, 'regra 5: no máximo uma ocorrência por mês';
 
+  -- editar / encerrar: só os futuros ainda previstos mudam
+  select id into rec from public.recorrencias where descricao = 'Aluguel';
+  perform set_config('teste.recorrencia_a', rec::text, true);
+  select array_agg(data_vencimento order by data_vencimento) into datas
+    from public.lancamentos where recorrencia_id = rec;
+  n := public.editar_recorrencia(rec, datas[3], 'Aluguel novo', 160000, bb, cat_desp);
+  assert n = 10, format('regra 5: editar a partir da 3ª deveria mudar 10 previstas; mudou %s', n);
+  select string_agg(valor_centavos::text, ',' order by data_vencimento) into texto
+    from public.lancamentos where recorrencia_id = rec and data_vencimento <= datas[3];
+  assert texto = '150000,150000,160000', format('regra 5: as anteriores (e a paga) não mudam; veio %s', texto);
+  select valor_centavos into v from public.recorrencias where id = rec;
+  assert v = 160000, 'regra 5: a recorrência guarda o valor novo para as próximas';
+
+  n := public.encerrar_recorrencia(rec, datas[6]);
+  assert n = 6, format('regra 5: encerrar depois da 6ª deveria apagar 6; apagou %s', n);
+  select count(*) into n from public.lancamentos where recorrencia_id = rec;
+  assert n = 6, 'regra 5: ficam as 6 primeiras';
+  select data_fim into r from public.recorrencias where id = rec;
+  assert r.data_fim = datas[6], 'regra 5: data de fim = última que ficou';
+  n := public.estender_recorrencias();
+  assert n = 0, 'regra 5: recorrência encerrada não gera mais nada';
+
+  -- encerrar apagando a de hoje: a paga fica, então a recorrência continua existindo
+  select id into rec from public.recorrencias where descricao = 'Curso 6x';
+  n := public.encerrar_recorrencia(rec, h - 1);
+  assert n = 5, format('regra 5: as 5 previstas do curso deveriam sair; saíram %s', n);
+  select count(*) into n from public.lancamentos where recorrencia_id = rec and status = 'pago';
+  assert n = 1, 'regra 5: encerrar nunca apaga o que já foi pago';
+
+  -- encerrar desde a primeira, sem nada pago: a recorrência some
+  perform public.criar_lancamento(p_tipo => 'despesa', p_descricao => 'Academia', p_valor_centavos => 9900,
+    p_data => futuro, p_conta_id => bb, p_categoria_id => cat_desp, p_repetir => 'mensal');
+  select id into rec from public.recorrencias where descricao = 'Academia';
+  perform public.encerrar_recorrencia(rec, futuro - 1);
+  select count(*) into n from public.recorrencias where id = rec;
+  assert n = 0, 'regra 5: sem nenhum lançamento, a recorrência é apagada';
+
   begin
     perform public.criar_lancamento(p_tipo => 'despesa', p_descricao => 'x', p_valor_centavos => 100,
       p_data => h, p_conta_id => bb, p_repetir => 'periodo', p_meses => 1);
@@ -237,6 +277,12 @@ begin
     perform public.criar_lancamento(p_tipo => 'despesa', p_descricao => 'invasão', p_valor_centavos => 100,
       p_data => public.hoje_br(), p_conta_id => conta_a);
     raise exception 'FALHOU: RLS: B não pode lançar na conta de A';
+  exception when others then
+    if sqlerrm like 'FALHOU:%' then raise; end if;
+  end;
+  begin
+    perform public.editar_recorrencia(current_setting('teste.recorrencia_a')::uuid, public.hoje_br(), 'invasão', 1, conta_a);
+    raise exception 'FALHOU: RLS: B não pode editar a recorrência de A';
   exception when others then
     if sqlerrm like 'FALHOU:%' then raise; end if;
   end;

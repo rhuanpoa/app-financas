@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CabecalhoVoltar } from '@/components/cabecalho-voltar';
+import { SecaoRecorrencia } from '@/components/secao-recorrencia';
 import { Botao, Campo, Cartao, Chip, TelaRolavel, Texto } from '@/components/ui';
 import {
   useCategorias,
@@ -104,7 +105,6 @@ function DetalheLancamento({ l }: { l: LancamentoExtrato }) {
         {l.parcela_numero && l.parcelamento && (
           <Info rotulo="Parcela">{`${l.parcela_numero} de ${l.parcelamento.num_parcelas}`}</Info>
         )}
-        {l.recorrencia_id && <Info rotulo="Repetição">Gasto fixo</Info>}
         {l.origem === 'atalho' && <Info rotulo="Origem">Apple Pay (atalho do iPhone)</Info>}
       </Cartao>
 
@@ -149,8 +149,10 @@ function DetalheLancamento({ l }: { l: LancamentoExtrato }) {
       {erro && <Texto cor={cores.saida}>{erro}</Texto>}
 
       <Botao onPress={() => salvar.mutate()} carregando={salvar.isPending} desabilitado={!alterado}>
-        Salvar alterações
+        {l.recorrencia_id ? 'Salvar só neste lançamento' : 'Salvar alterações'}
       </Botao>
+
+      <SecaoRecorrencia l={l} onConcluir={voltar} />
 
       {confirmarExclusao ? (
         <Cartao style={{ borderColor: cores.saida }}>

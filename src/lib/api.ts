@@ -455,3 +455,72 @@ export function useExcluirInvestimento() {
     onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: chaveInvestimentos }), invalidar()]),
   });
 }
+
+// ---------------------------------------------------------------- recorrência (editar / encerrar)
+
+export type Recorrencia = Tables<'recorrencias'>;
+
+/** A recorrência e as datas das ocorrências ainda previstas (para dizer quantas serão afetadas). */
+export function useRecorrencia(id: string | null) {
+  return useQuery({
+    queryKey: [...chaves.lancamentos, 'recorrencia', id],
+    enabled: !!id,
+    queryFn: async () => {
+      const [rec, prev] = await Promise.all([
+        supabase.from('recorrencias').select('*').eq('id', id!).maybeSingle(),
+        supabase
+          .from('lancamentos')
+          .select('data_vencimento')
+          .eq('recorrencia_id', id!)
+          .eq('status', 'previsto')
+          .order('data_vencimento'),
+      ]);
+      if (rec.error) throw rec.error;
+      if (prev.error) throw prev.error;
+      return { recorrencia: rec.data, previstas: (prev.data ?? []).map((x) => x.data_vencimento) };
+    },
+  });
+}
+
+/** Regra 5: muda a recorrência e as ocorrências previstas a partir de uma data. */
+export function useEditarRecorrencia() {
+  const invalidar = useInvalidarFinancas();
+  return useMutation({
+    mutationFn: async (d: {
+      id: string;
+      aPartir: string;
+      descricao: string;
+      valorCentavos: number;
+      contaId: string;
+      categoriaId: string | null;
+    }) => {
+      const { data, error } = await supabase.rpc('editar_recorrencia', {
+        p_recorrencia_id: d.id,
+        p_a_partir: d.aPartir,
+        p_descricao: d.descricao,
+        p_valor_centavos: d.valorCentavos,
+        p_conta_id: d.contaId,
+        p_categoria_id: d.categoriaId,
+      });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    onSuccess: () => invalidar(),
+  });
+}
+
+/** Regra 5: encerra a recorrência; `ultima` é a última ocorrência que continua valendo. */
+export function useEncerrarRecorrencia() {
+  const invalidar = useInvalidarFinancas();
+  return useMutation({
+    mutationFn: async ({ id, ultima }: { id: string; ultima: string }) => {
+      const { data, error } = await supabase.rpc('encerrar_recorrencia', {
+        p_recorrencia_id: id,
+        p_ultima: ultima,
+      });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    onSuccess: () => invalidar(),
+  });
+}
