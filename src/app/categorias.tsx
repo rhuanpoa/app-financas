@@ -202,7 +202,13 @@ function Rosca({ grupos, total }: { grupos: Grupo[]; total: number }) {
   const C = 2 * Math.PI * R;
   let acumulado = 0;
   return (
-    <Svg width={120} height={120} viewBox="0 0 120 120" accessibilityLabel="Distribuição por categoria">
+    // Gira o desenho todo −90° para os arcos começarem no topo (como no design).
+    <Svg
+      width={120}
+      height={120}
+      viewBox="0 0 120 120"
+      accessibilityLabel="Distribuição por categoria"
+      style={{ transform: [{ rotate: '-90deg' }] }}>
       <Circle cx={60} cy={60} r={R} fill="none" stroke={cores.borda} strokeWidth={16} />
       {total > 0 &&
         grupos
@@ -220,8 +226,6 @@ function Rosca({ grupos, total }: { grupos: Grupo[]; total: number }) {
                 strokeWidth={16}
                 strokeDasharray={`${Math.max(tamanho - 2, 0.5)} ${C}`}
                 strokeDashoffset={-acumulado}
-                rotation={-90}
-                origin="60, 60"
               />
             );
             acumulado += tamanho;

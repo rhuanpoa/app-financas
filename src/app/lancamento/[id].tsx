@@ -11,6 +11,7 @@ import {
   useCategorias,
   useInvalidarFinancas,
   useLancamento,
+  useMarcarPago,
   type LancamentoExtrato,
 } from '@/lib/api';
 import { formatBRL, formatData } from '@/lib/format';
@@ -45,6 +46,7 @@ function DetalheLancamento({ l }: { l: LancamentoExtrato }) {
   const id = l.id;
   const categorias = useCategorias(l.tipo !== 'transferencia' ? l.tipo : undefined);
   const invalidar = useInvalidarFinancas();
+  const marcar = useMarcarPago();
 
   const [descricao, setDescricao] = useState(l.descricao);
   const [categoriaId, setCategoriaId] = useState<string | null>(l.categoria_id);
@@ -105,6 +107,20 @@ function DetalheLancamento({ l }: { l: LancamentoExtrato }) {
         {l.recorrencia_id && <Info rotulo="Repetição">Gasto fixo</Info>}
         {l.origem === 'atalho' && <Info rotulo="Origem">Apple Pay (atalho do iPhone)</Info>}
       </Cartao>
+
+      {/* Regra 2: previsto → pago (pode ser antes do vencimento); pago → volta a previsto. */}
+      <Botao
+        variante={l.status === 'pago' ? 'secundario' : 'primario'}
+        carregando={marcar.isPending}
+        onPress={() =>
+          marcar.mutate({ id, pago: l.status !== 'pago' }, { onError: (e) => setErro(e.message) })
+        }>
+        {l.status === 'pago'
+          ? 'Desfazer pagamento (volta a previsto)'
+          : l.tipo === 'receita'
+            ? 'Marcar como recebido hoje'
+            : 'Marcar como pago hoje'}
+      </Botao>
 
       <Campo rotulo="Descrição" value={descricao} onChangeText={setDescricao} />
 

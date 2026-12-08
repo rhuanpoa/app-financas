@@ -1,6 +1,7 @@
 // Consultas ao Supabase (TanStack Query). Valores sempre em centavos.
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { hojeISO } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import type { Enums, Tables } from '@/types/database';
 
@@ -271,5 +272,87 @@ export function useLancamentosDoMes(tipo: Enums<'tipo_categoria'>, ref: Date) {
           .order('data_vencimento', { ascending: false })
           .order('created_at', { ascending: false }) as never,
       ),
+  });
+}
+
+// ---------------------------------------------------------------- compromissos (agenda)
+
+/**
+ * Para a agenda: tudo que ainda está previsto com vencimento até o fim do mês (inclui
+ * atrasados de meses anteriores) + o que foi pago dentro do mês.
+ */
+export function useCompromissosMes(ref = new Date()) {
+  const { inicio, fim } = limitesDoMes(ref);
+  return useQuery({
+    queryKey: [...chaves.lancamentos, 'compromissos', inicio],
+    queryFn: () =>
+      ok<LancamentoExtrato[]>(
+        supabase
+          .from('lancamentos')
+          .select(SELECT_EXTRATO)
+          .or(
+            `and(status.eq.previsto,data_vencimento.lte.${fim}),` +
+              `and(data_pagamento.gte.${inicio},data_pagamento.lte.${fim})`,
+          )
+          .order('data_vencimento')
+          .order('created_at') as never,
+      ),
+  });
+}
+
+export type ParcelaResumo = Pick<
+  LancamentoExtrato,
+  'id' | 'parcela_numero' | 'valor_centavos' | 'data_vencimento' | 'data_pagamento' | 'status'
+>;
+export type ParcelamentoComParcelas = {
+  id: string;
+  descricao: string;
+  num_parcelas: number;
+  valor_total_centavos: number;
+  conta: { nome: string } | null;
+  categoria: { nome: string; cor: string } | null;
+  parcelas: ParcelaResumo[];
+};
+
+/** Compras parceladas com todas as parcelas (para contar quantas já foram pagas). */
+export function useParcelamentos() {
+  return useQuery({
+    queryKey: [...chaves.lancamentos, 'parcelamentos'],
+    queryFn: async () => {
+      const dados = await ok<ParcelamentoComParcelas[]>(
+        supabase.from('parcelamentos').select(`
+          id, descricao, num_parcelas, valor_total_centavos,
+          conta:contas!parcelamentos_conta_id_user_id_fkey ( nome ),
+          categoria:categorias!parcelamentos_categoria_id_user_id_fkey ( nome, cor ),
+          parcelas:lancamentos!lancamentos_parcelamento_id_user_id_fkey (
+            id, parcela_numero, valor_centavos, data_vencimento, data_pagamento, status
+          )
+        `) as never,
+      );
+      for (const p of dados) p.parcelas.sort((a, b) => (a.parcela_numero ?? 0) - (b.parcela_numero ?? 0));
+      return dados;
+    },
+  });
+}
+
+/**
+ * Marcar como pago (data de hoje) ou desfazer (volta para previsto). Regra 2: pagar antes
+ * do vencimento é permitido; o valor passa a contar no saldo e no "já saiu" do mês.
+ */
+export function useMarcarPago() {
+  const invalidar = useInvalidarFinancas();
+  return useMutation({
+    mutationFn: async ({ id, pago }: { id: string; pago: boolean }) => {
+      const { error } = await supabase
+        .from('lancamentos')
+        .update(
+          pago
+            ? { status: 'pago', data_pagamento: hojeISO() }
+            : { status: 'previsto', data_pagamento: null },
+        )
+        .eq('id', id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => invalidar(),
   });
 }
