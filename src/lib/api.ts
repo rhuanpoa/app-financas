@@ -246,3 +246,30 @@ export function useEstenderRecorrencias() {
     },
   });
 }
+
+// ---------------------------------------------------------------- categorias
+
+/**
+ * Receitas ou despesas de um mês (pagas e previstas), para a tela de categorias.
+ * Mês de referência: o do pagamento; se ainda está previsto, o do vencimento
+ * (mesma regra das views resumo_mes e gastos_categoria_mes).
+ */
+export function useLancamentosDoMes(tipo: Enums<'tipo_categoria'>, ref: Date) {
+  const { inicio, fim } = limitesDoMes(ref);
+  return useQuery({
+    queryKey: [...chaves.lancamentos, 'mes-tipo', tipo, inicio],
+    queryFn: () =>
+      ok<LancamentoExtrato[]>(
+        supabase
+          .from('lancamentos')
+          .select(SELECT_EXTRATO)
+          .eq('tipo', tipo)
+          .or(
+            `and(data_pagamento.gte.${inicio},data_pagamento.lte.${fim}),` +
+              `and(data_pagamento.is.null,data_vencimento.gte.${inicio},data_vencimento.lte.${fim})`,
+          )
+          .order('data_vencimento', { ascending: false })
+          .order('created_at', { ascending: false }) as never,
+      ),
+  });
+}

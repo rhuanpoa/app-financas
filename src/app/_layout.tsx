@@ -70,6 +70,7 @@ function Navegacao() {
         <Stack.Screen name="atalho" />
         <Stack.Screen name="conta/[id]" />
         <Stack.Screen name="lancamento/[id]" />
+        <Stack.Screen name="categorias" />
       </Stack.Protected>
       <Stack.Protected guard={!logado}>
         <Stack.Screen name="(auth)" />

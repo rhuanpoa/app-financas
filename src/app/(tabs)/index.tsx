@@ -25,6 +25,14 @@ export default function Inicio() {
           Saldo, previsão do mês, orçamento e vencimentos chegam no passo 7.
         </Texto>
       </Cartao>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/categorias')}>
+        <Cartao>
+          <Texto variante="subtitulo">Categorias ›</Texto>
+          <Texto cor={cores.textoSecundario}>
+            Para onde vai o dinheiro, orçamento por categoria e os lançamentos de cada uma.
+          </Texto>
+        </Cartao>
+      </Pressable>
       <Pressable accessibilityRole="button" onPress={() => router.push('/atalho')}>
         <Cartao style={{ borderColor: cores.destaque }}>
           <Texto variante="subtitulo">Atalho do iPhone ›</Texto>

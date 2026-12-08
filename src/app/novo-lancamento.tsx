@@ -2,7 +2,7 @@
 // despesa / receita / transferência, compra parcelada e repetição (todo mês ou por período).
 // A gravação é feita pela função public.criar_lancamento (tudo de uma vez, no banco).
 import { useMutation } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -61,11 +61,13 @@ export default function NovoLancamento() {
 
 function Formulario({ contas }: { contas: Conta[] }) {
   const invalidar = useInvalidarFinancas();
+  // Vindo da tela de categorias ("+ Lançar nesta categoria"): já abre no tipo e categoria certos.
+  const params = useLocalSearchParams<{ tipo?: string; categoria?: string }>();
 
-  const [tipo, setTipo] = useState<TipoTela>('Despesa');
+  const [tipo, setTipo] = useState<TipoTela>(params.tipo === 'receita' ? 'Receita' : 'Despesa');
   const [valor, setValor] = useState(0); // centavos
   const [descricao, setDescricao] = useState('');
-  const [categoriaId, setCategoriaId] = useState<string | null>(null);
+  const [categoriaId, setCategoriaId] = useState<string | null>(params.categoria ?? null);
   const [contaId, setContaId] = useState(contas[0].id);
   const [destinoId, setDestinoId] = useState<string | null>(contas[1]?.id ?? null);
   const [dataTexto, setDataTexto] = useState(formatData(hojeISO()));
@@ -142,7 +144,19 @@ function Formulario({ contas }: { contas: Conta[] }) {
 
       {!transferencia && (
         <View style={{ gap: espaco.sm }}>
-          <Texto variante="legenda">Categoria</Texto>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Texto variante="legenda">Categoria</Texto>
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={10}
+              onPress={() =>
+                router.push({ pathname: '/categorias', params: { tipo: TIPO_BANCO[tipo], novo: '1' } })
+              }>
+              <Texto style={{ color: cores.destaque, fontFamily: fontes.medio, fontSize: 13 }}>
+                + Nova categoria
+              </Texto>
+            </Pressable>
+          </View>
           <View style={estilos.chips}>
             {categorias.data?.map((c) => (
               <Chip
