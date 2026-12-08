@@ -69,7 +69,7 @@ export default function Agenda() {
         </Texto>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push('/novo-lancamento')}
+          onPress={() => router.push({ pathname: '/novo-lancamento', params: { tipo: 'despesa', pago: '0' } })}
           style={({ pressed }) => [estilos.botaoCabecalho, pressed && { opacity: 0.8 }]}>
           <Texto style={{ fontFamily: fontes.medio, fontSize: 13 }}>+ Cadastrar despesa</Texto>
         </Pressable>

@@ -8,6 +8,7 @@ import {
   limitesDoMes,
   parcelaDaVez,
   resumirMes,
+  saldoPrevisto,
   sentido,
   serieDoSaldo,
 } from '../regras.ts';
@@ -153,5 +154,26 @@ describe('limitesDoMes', () => {
     assert.deepEqual(limitesDoMes(new Date(2026, 11, 8)), { inicio: '2026-12-01', fim: '2026-12-31' });
     assert.deepEqual(limitesDoMes(new Date(2028, 1, 15)), { inicio: '2028-02-01', fim: '2028-02-29' });
     assert.deepEqual(limitesDoMes(new Date(2027, 1, 1)), { inicio: '2027-02-01', fim: '2027-02-28' });
+  });
+});
+
+describe('saldoPrevisto (Início: saldo atual + a receber − a pagar)', () => {
+  it('soma o que falta entrar e tira o que falta pagar', () => {
+    const r = saldoPrevisto(100000, [BB, NU], [
+      { tipo: 'receita', valor_centavos: 500000, conta_id: BB, conta_destino_id: null },
+      { tipo: 'despesa', valor_centavos: 120000, conta_id: BB, conta_destino_id: null },
+      { tipo: 'despesa', valor_centavos: 30000, conta_id: NU, conta_destino_id: null },
+    ]);
+    assert.deepEqual(r, { aReceber: 500000, aPagar: 150000, saldo: 450000 });
+  });
+  it('transferência entre contas próprias não muda; aplicação em investimento é saída', () => {
+    const r = saldoPrevisto(1000, [BB, NU], [
+      { tipo: 'transferencia', valor_centavos: 700, conta_id: BB, conta_destino_id: NU },
+      { tipo: 'transferencia', valor_centavos: 200, conta_id: BB, conta_destino_id: null },
+    ]);
+    assert.deepEqual(r, { aReceber: 0, aPagar: 200, saldo: 800 });
+  });
+  it('sem nada pendente, o previsto é o saldo atual', () => {
+    assert.deepEqual(saldoPrevisto(-5000, [BB], []), { aReceber: 0, aPagar: 0, saldo: -5000 });
   });
 });

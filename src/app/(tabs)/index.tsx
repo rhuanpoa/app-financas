@@ -12,14 +12,15 @@ import {
   useCategorias,
   useGastosCategoriaMes,
   useMovimentoDoMes,
+  usePendentesAte,
   useProximosVencimentos,
   useResumoMes,
   useSaldos,
   type LancamentoExtrato,
 } from '@/lib/api';
 import { comTransparencia, iniciaisConta } from '@/lib/contas-ui';
-import { formatBRL, hojeISO } from '@/lib/format';
-import { serieDoSaldo } from '@/lib/regras';
+import { formatBRL, formatData, hojeISO } from '@/lib/format';
+import { limitesDoMes, saldoPrevisto, serieDoSaldo } from '@/lib/regras';
 import { useAuth } from '@/providers/auth';
 import { cores, espaco, fontes, raio } from '@/theme';
 
@@ -44,9 +45,11 @@ export default function Inicio() {
   const gastos = useGastosCategoriaMes(mes);
   const categorias = useCategorias('despesa');
   const proximos = useProximosVencimentos();
+  const fimMes = limitesDoMes(mes).fim;
+  const pendentes = usePendentesAte(fimMes);
 
   const atualizando =
-    saldos.isRefetching || resumo.isRefetching || gastos.isRefetching || proximos.isRefetching;
+    saldos.isRefetching || resumo.isRefetching || gastos.isRefetching || proximos.isRefetching || pendentes.isRefetching;
   const atualizar = () => {
     saldos.refetch();
     movimento.refetch();
@@ -54,6 +57,7 @@ export default function Inicio() {
     gastos.refetch();
     categorias.refetch();
     proximos.refetch();
+    pendentes.refetch();
   };
 
   const contas = saldos.data ?? [];
@@ -61,6 +65,12 @@ export default function Inicio() {
   const serie = serieDoSaldo(saldoTotal, contas.map((c) => c.conta_id), movimento.data ?? [], hojeISO());
   const variacao = serie.length ? serie[serie.length - 1] - serie[0] : 0;
   const r = resumo.data;
+  // Saldo previsto só faz sentido do mês atual em diante (meses passados já fecharam).
+  const mesPassado = fimMes < hojeISO().slice(0, 8) + '01';
+  const previsto =
+    !mesPassado && pendentes.data
+      ? saldoPrevisto(saldoTotal, contas.map((c) => c.conta_id), pendentes.data)
+      : null;
 
   return (
     <TelaRolavel atualizando={atualizando} onAtualizar={atualizar}>
@@ -105,7 +115,7 @@ export default function Inicio() {
         <CartaoValor cor={cores.saida} rotulo="Saídas" valor={r?.gastoPago ?? 0} />
       </View>
 
-      <Previsao mes={mes} r={r} />
+      <Previsao mes={mes} r={r} previsto={previsto} fim={fimMes} />
 
       <Orcamento
         mes={mes}
@@ -153,10 +163,10 @@ export default function Inicio() {
         </View>
       </Secao>
 
-      <Secao titulo="Próximos vencimentos" link="Ver tudo" onLink={() => router.push('/agenda')}>
+      <Secao titulo="Vencimentos do mês" link="Ver tudo" onLink={() => router.push('/agenda')}>
         {proximos.isSuccess && proximos.data.length === 0 && (
           <View style={estilos.cartao}>
-            <Texto cor={cores.textoSecundario}>Nada a vencer. Tudo em dia!</Texto>
+            <Texto cor={cores.textoSecundario}>Nada a vencer este mês. Tudo em dia!</Texto>
           </View>
         )}
         {proximos.data?.map((l) => <Vencimento key={l.id} l={l} />)}
@@ -239,11 +249,15 @@ function CartaoValor({ cor, rotulo, valor }: { cor: string; rotulo: string; valo
 function Previsao({
   mes,
   r,
+  previsto,
+  fim,
 }: {
   mes: Date;
   r?: { entradaPrevista: number; entradaPaga: number; gastoPrevisto: number; gastoPago: number; saldoPrevisto: number };
+  previsto: { aReceber: number; aPagar: number; saldo: number } | null;
+  fim: string;
 }) {
-  const saldo = r?.saldoPrevisto ?? 0;
+  const resultado = r?.saldoPrevisto ?? 0;
   return (
     <View style={[estilos.cartao, { gap: 14 }]}>
       <View style={estilos.linhaTitulo}>
@@ -265,12 +279,27 @@ function Previsao({
         previsto={r?.gastoPrevisto ?? 0}
       />
       <View style={[estilos.linhaTitulo, { paddingTop: 10, borderTopWidth: 1, borderTopColor: cores.divisoria }]}>
-        <Texto style={{ fontSize: 13, color: '#C4CAD4' }}>Saldo previsto no fim do mês</Texto>
+        <Texto style={{ flex: 1, fontSize: 13, color: '#C4CAD4' }}>Resultado do mês (entradas − gastos)</Texto>
         <Texto
-          style={{ fontFamily: fontes.semibold, fontSize: 15, color: saldo >= 0 ? cores.entrada : cores.saida }}>
-          {`${saldo >= 0 ? '+' : '−'} ${formatBRL(Math.abs(saldo))}`}
+          numberOfLines={1}
+          style={{ flexShrink: 0, fontFamily: fontes.semibold, fontSize: 14, color: resultado >= 0 ? cores.entrada : cores.saida }}>
+          {`${resultado >= 0 ? '+' : '−'} ${formatBRL(Math.abs(resultado))}`}
         </Texto>
       </View>
+      {previsto && (
+        <View style={{ gap: 4 }}>
+          <View style={estilos.linhaTitulo}>
+            <Texto style={{ fontSize: 13, color: '#C4CAD4' }}>{`Saldo previsto em ${formatData(fim)}`}</Texto>
+            <Texto
+              style={{ fontFamily: fontes.semibold, fontSize: 16, color: previsto.saldo >= 0 ? cores.texto : cores.saida }}>
+              {formatBRL(previsto.saldo)}
+            </Texto>
+          </View>
+          <Texto style={{ fontSize: 12, color: cores.textoSecundario }}>
+            {`Saldo atual + ${formatBRL(previsto.aReceber)} a receber − ${formatBRL(previsto.aPagar)} a pagar`}
+          </Texto>
+        </View>
+      )}
     </View>
   );
 }

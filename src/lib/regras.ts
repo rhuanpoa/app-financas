@@ -132,3 +132,28 @@ export function parcelaDaVez<P extends Parcela>(parcelas: P[], inicio: string, f
   if (previstas[0]) return { parcela: previstas[0], adiantada: true };
   return null;
 }
+
+/**
+ * Saldo previsto numa data (Início): saldo atual + o que ainda vai entrar − o que ainda vai
+ * sair, contando os lançamentos previstos (não pagos) com vencimento até essa data, inclusive
+ * os atrasados. Transferência entre contas próprias não muda o total; aplicação em
+ * investimento (sem conta de destino) é saída.
+ */
+export function saldoPrevisto(saldoAtual: number, contasAtivas: string[], pendentes: Movimento[]) {
+  const ativas = new Set(contasAtivas);
+  let aReceber = 0;
+  let aPagar = 0;
+  for (const l of pendentes) {
+    if (l.tipo === 'receita') {
+      if (ativas.has(l.conta_id)) aReceber += l.valor_centavos;
+    } else if (l.tipo === 'despesa') {
+      if (ativas.has(l.conta_id)) aPagar += l.valor_centavos;
+    } else {
+      const sai = ativas.has(l.conta_id);
+      const entra = !!l.conta_destino_id && ativas.has(l.conta_destino_id);
+      if (sai && !entra) aPagar += l.valor_centavos;
+      if (entra && !sai) aReceber += l.valor_centavos;
+    }
+  }
+  return { aReceber, aPagar, saldo: saldoAtual + aReceber - aPagar };
+}

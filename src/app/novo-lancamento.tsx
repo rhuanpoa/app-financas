@@ -63,7 +63,7 @@ export default function NovoLancamento() {
 function Formulario({ contas }: { contas: Conta[] }) {
   const invalidar = useInvalidarFinancas();
   // Vindo da tela de categorias ("+ Lançar nesta categoria"): já abre no tipo e categoria certos.
-  const params = useLocalSearchParams<{ tipo?: string; categoria?: string }>();
+  const params = useLocalSearchParams<{ tipo?: string; categoria?: string; pago?: string }>();
 
   const [tipo, setTipo] = useState<TipoTela>(params.tipo === 'receita' ? 'Receita' : 'Despesa');
   const [valor, setValor] = useState(0); // centavos
@@ -76,6 +76,8 @@ function Formulario({ contas }: { contas: Conta[] }) {
   const [parcelas, setParcelas] = useState(2);
   const [repetir, setRepetir] = useState<Repetir>('Não repete');
   const [meses, setMeses] = useState(6);
+  // "Já foi pago?" — só vale para data até hoje. A Agenda abre com "não" (é para contas a pagar).
+  const [jaPago, setJaPago] = useState(params.pago !== '0');
   const [erro, setErro] = useState<string | null>(null);
 
   const transferencia = tipo === 'Transferência';
@@ -84,6 +86,7 @@ function Formulario({ contas }: { contas: Conta[] }) {
   const corValor = COR_TIPO[tipo];
   const usarParcelas = tipo === 'Despesa' && parcelado;
   const usarRepeticao = !transferencia && !usarParcelas && repetir !== 'Não repete';
+  const futuro = !!dataISO && dataISO > hojeISO();
 
   const trocarTipo = (t: TipoTela) => {
     setTipo(t);
@@ -112,6 +115,7 @@ function Formulario({ contas }: { contas: Conta[] }) {
         p_num_parcelas: usarParcelas ? parcelas : 1,
         p_repetir: usarRepeticao ? REPETIR_BANCO[repetir] : 'nao',
         p_meses: usarRepeticao && repetir === 'Por período' ? meses : null,
+        p_pago: futuro ? null : jaPago,
       });
       if (error) throw new Error(error.message);
     },
@@ -121,8 +125,6 @@ function Formulario({ contas }: { contas: Conta[] }) {
     },
     onError: (e) => setErro(e.message),
   });
-
-  const futuro = !!dataISO && dataISO > hojeISO();
 
   return (
     <Moldura
@@ -216,10 +218,24 @@ function Formulario({ contas }: { contas: Conta[] }) {
             onPress={() => setDataTexto(formatData(hojeISO(-1)))}
           />
         </View>
-        {futuro && (
+        {futuro ? (
           <Texto variante="legenda">
             Data futura: entra como previsto e só conta no saldo quando for marcado como pago.
           </Texto>
+        ) : (
+          <View style={[estilos.opcoes, estilos.linhaOpcao]}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Texto style={estilos.opcaoTitulo}>
+                {transferencia ? 'Já foi feita' : tipo === 'Receita' ? 'Já recebi' : 'Já foi pago'}
+              </Texto>
+              <Texto variante="legenda">
+                {jaPago
+                  ? 'Sai do saldo atual agora'
+                  : 'Fica como previsto: não mexe no saldo atual até marcar como pago'}
+              </Texto>
+            </View>
+            <Interruptor rotulo="Já foi pago" ligado={jaPago} onChange={setJaPago} />
+          </View>
         )}
       </View>
 

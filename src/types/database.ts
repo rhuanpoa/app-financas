@@ -86,6 +86,83 @@ export type Database = {
         }
         Relationships: []
       }
+      cotacoes: {
+        Row: {
+          atualizado_em: string
+          historico: Json
+          nome: string | null
+          preco: number
+          ticker: string
+          tipo: string
+          variacao_dia: number
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          historico?: Json
+          nome?: string | null
+          preco: number
+          ticker: string
+          tipo: string
+          variacao_dia?: number
+        }
+        Update: {
+          atualizado_em?: string
+          historico?: Json
+          nome?: string | null
+          preco?: number
+          ticker?: string
+          tipo?: string
+          variacao_dia?: number
+        }
+        Relationships: []
+      }
+      operacoes_investimento: {
+        Row: {
+          conta_id: string | null
+          created_at: string
+          data: string
+          id: string
+          lado: Database["public"]["Enums"]["lado_operacao"]
+          nome: string | null
+          preco_unitario_centavos: number
+          quantidade: number
+          taxas_centavos: number
+          ticker: string
+          tipo_ativo: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conta_id?: string | null
+          created_at?: string
+          data: string
+          id?: string
+          lado: Database["public"]["Enums"]["lado_operacao"]
+          nome?: string | null
+          preco_unitario_centavos: number
+          quantidade: number
+          taxas_centavos?: number
+          ticker: string
+          tipo_ativo: string
+          user_id?: string
+        }
+        Update: {
+          conta_id?: string | null
+          created_at?: string
+          data?: string
+          id?: string
+          lado?: Database["public"]["Enums"]["lado_operacao"]
+          nome?: string | null
+          preco_unitario_centavos?: number
+          quantidade?: number
+          taxas_centavos?: number
+          ticker?: string
+          tipo_ativo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       investimentos: {
         Row: {
           conta_origem_id: string | null
@@ -152,6 +229,7 @@ export type Database = {
           descricao: string
           id: string
           investimento_id: string | null
+          operacao_id: string | null
           origem: string
           parcela_numero: number | null
           parcelamento_id: string | null
@@ -172,6 +250,7 @@ export type Database = {
           descricao: string
           id?: string
           investimento_id?: string | null
+          operacao_id?: string | null
           origem?: string
           parcela_numero?: number | null
           parcelamento_id?: string | null
@@ -191,6 +270,7 @@ export type Database = {
           descricao?: string
           id?: string
           investimento_id?: string | null
+          operacao_id?: string | null
           origem?: string
           parcela_numero?: number | null
           parcelamento_id?: string | null
@@ -494,6 +574,7 @@ export type Database = {
           p_num_parcelas?: number
           p_repetir?: string
           p_meses?: number | null
+          p_pago?: boolean | null
         }
         Returns: Json
       }
@@ -524,6 +605,20 @@ export type Database = {
         Returns: number
       }
       estender_recorrencias: { Args: never; Returns: number }
+      registrar_operacao: {
+        Args: {
+          p_ticker: string
+          p_tipo_ativo: string
+          p_nome: string | null
+          p_lado: Database["public"]["Enums"]["lado_operacao"]
+          p_quantidade: number
+          p_preco_unitario_centavos: number
+          p_taxas_centavos: number
+          p_data: string
+          p_conta_id?: string | null
+        }
+        Returns: string
+      }
       gerar_token_atalho: { Args: { conta_padrao?: string }; Returns: string }
       registrar_compra_atalho: {
         Args: {
@@ -537,6 +632,7 @@ export type Database = {
       texto_para_centavos: { Args: { valor: string }; Returns: number }
     }
     Enums: {
+      lado_operacao: "compra" | "venda"
       modo_recorrencia: "fixo" | "periodo"
       status_lancamento: "previsto" | "pago"
       tipo_categoria: "receita" | "despesa"
@@ -676,6 +772,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      lado_operacao: ["compra", "venda"],
       modo_recorrencia: ["fixo", "periodo"],
       status_lancamento: ["previsto", "pago"],
       tipo_categoria: ["receita", "despesa"],

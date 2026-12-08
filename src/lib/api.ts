@@ -369,18 +369,36 @@ export function useGastosCategoriaMes(ref: Date) {
 }
 
 /** Próximos vencimentos: o que ainda está previsto (inclui atrasados), do mais antigo. */
-export function useProximosVencimentos(limite = 5) {
+/** Contas a pagar/receber ainda não pagas que vencem até o fim do mês atual (inclui atrasadas). */
+export function useProximosVencimentos(limite = 8) {
+  const { fim } = limitesDoMes();
   return useQuery({
-    queryKey: [...chaves.lancamentos, 'proximos', limite],
+    queryKey: [...chaves.lancamentos, 'proximos', limite, fim],
     queryFn: () =>
       ok<LancamentoExtrato[]>(
         supabase
           .from('lancamentos')
           .select(SELECT_EXTRATO)
           .eq('status', 'previsto')
+          .lte('data_vencimento', fim)
           .order('data_vencimento')
           .order('created_at')
           .limit(limite) as never,
+      ),
+  });
+}
+
+/** Lançamentos previstos (não pagos) com vencimento até `fim` — para o saldo previsto. */
+export function usePendentesAte(fim: string) {
+  return useQuery({
+    queryKey: [...chaves.lancamentos, 'pendentes', fim],
+    queryFn: () =>
+      ok<Pick<LancamentoExtrato, 'tipo' | 'valor_centavos' | 'conta_id' | 'conta_destino_id'>[]>(
+        supabase
+          .from('lancamentos')
+          .select('tipo, valor_centavos, conta_id, conta_destino_id')
+          .eq('status', 'previsto')
+          .lte('data_vencimento', fim),
       ),
   });
 }
@@ -522,5 +540,148 @@ export function useEncerrarRecorrencia() {
       return data;
     },
     onSuccess: () => invalidar(),
+  });
+}
+
+// ---------------------------------------------------------------- carteira (ações, FIIs, cripto)
+
+export type OperacaoInvestimento = Tables<'operacoes_investimento'>;
+export const chaveCarteira = ['carteira'] as const;
+
+export function useOperacoes() {
+  return useQuery({
+    queryKey: [...chaveCarteira, 'operacoes'],
+    queryFn: () =>
+      ok<OperacaoInvestimento[]>(
+        supabase.from('operacoes_investimento').select('*').order('data').order('created_at'),
+      ),
+  });
+}
+
+/** Cotações guardadas no banco (a função "cotacoes" atualiza). */
+export function useCotacoes(tickers: string[]) {
+  const lista = [...new Set(tickers)].sort();
+  return useQuery({
+    queryKey: [...chaveCarteira, 'cotacoes', lista],
+    enabled: lista.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('cotacoes').select('*').in('ticker', lista);
+      if (error) throw error;
+      return new Map(
+        (data ?? []).map((c) => [
+          c.ticker,
+          {
+            ticker: c.ticker,
+            nome: c.nome,
+            preco: Number(c.preco),
+            variacao_dia: Number(c.variacao_dia),
+            historico: (Array.isArray(c.historico) ? c.historico : []) as [string, number][],
+            atualizado_em: c.atualizado_em,
+          },
+        ]),
+      );
+    },
+  });
+}
+
+// Endereço (slug) da Edge Function no Supabase. Ela aparece no painel com o nome "cotacoes",
+// mas o painel criou o endereço "smart-endpoint" (o código está em supabase/functions/cotacoes).
+const FUNCAO_COTACOES = 'smart-endpoint';
+
+async function chamarCotacoes<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(FUNCAO_COTACOES, { body });
+  if (error) {
+    // Função ainda não publicada no Supabase, ou fora do ar.
+    const status = (error as { context?: { status?: number } }).context?.status;
+    if (status === 404) throw new Error('Cotações indisponíveis: a função "cotacoes" não foi publicada no Supabase.');
+    throw new Error('Não foi possível buscar as cotações agora.');
+  }
+  if (data?.erro) throw new Error(String(data.erro));
+  return data as T;
+}
+
+/**
+ * Pede para a função atualizar as cotações dos ativos da carteira (no máximo a cada 10 min
+ * por ativo) e depois recarrega a tabela. Repete a cada 10 min com a tela aberta.
+ */
+export function useAtualizarCotacoes(ativos: { ticker: string; tipo: string }[]) {
+  const qc = useQueryClient();
+  const chave = ativos.map((a) => a.ticker).sort().join(',');
+  return useQuery({
+    queryKey: [...chaveCarteira, 'atualizar', chave],
+    enabled: ativos.length > 0,
+    staleTime: 10 * 60_000,
+    refetchInterval: 10 * 60_000,
+    retry: false,
+    queryFn: async () => {
+      const r = await chamarCotacoes<{ atualizados: number; erros?: string[] }>({ action: 'atualizar', ativos });
+      if (r.atualizados > 0) await qc.invalidateQueries({ queryKey: [...chaveCarteira, 'cotacoes'] });
+      return { ...r, em: new Date() };
+    },
+  });
+}
+
+export type ResultadoBusca = { ticker: string; nome: string; tipo: 'acao' | 'fii' | 'cripto' };
+
+export function useBuscarAtivos(termo: string) {
+  const q = termo.trim();
+  return useQuery({
+    queryKey: [...chaveCarteira, 'buscar', q.toLowerCase()],
+    enabled: q.length >= 2,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      // Espera a pessoa parar de digitar; se o termo mudar antes, esta busca é cancelada.
+      await new Promise((r) => setTimeout(r, 350));
+      if (signal.aborted) throw new Error('cancelada');
+      return (await chamarCotacoes<{ resultados: ResultadoBusca[] }>({ action: 'buscar', q })).resultados;
+    },
+  });
+}
+
+/** Compra ou venda (regra 7: com conta escolhida, sai/entra dinheiro na conta). */
+export function useRegistrarOperacao() {
+  const qc = useQueryClient();
+  const invalidar = useInvalidarFinancas();
+  return useMutation({
+    mutationFn: async (d: {
+      ticker: string;
+      tipo: 'acao' | 'fii' | 'cripto';
+      nome: string | null;
+      lado: 'compra' | 'venda';
+      quantidade: number;
+      precoCentavos: number;
+      taxasCentavos: number;
+      data: string;
+      contaId: string | null;
+    }) => {
+      const { data, error } = await supabase.rpc('registrar_operacao', {
+        p_ticker: d.ticker,
+        p_tipo_ativo: d.tipo,
+        p_nome: d.nome,
+        p_lado: d.lado,
+        p_quantidade: d.quantidade,
+        p_preco_unitario_centavos: d.precoCentavos,
+        p_taxas_centavos: d.taxasCentavos,
+        p_data: d.data,
+        p_conta_id: d.contaId,
+      });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: chaveCarteira }), invalidar()]),
+  });
+}
+
+/** Excluir a operação apaga também o lançamento na conta (cascade). */
+export function useExcluirOperacao() {
+  const qc = useQueryClient();
+  const invalidar = useInvalidarFinancas();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('operacoes_investimento').delete().eq('id', id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: chaveCarteira }), invalidar()]),
   });
 }
