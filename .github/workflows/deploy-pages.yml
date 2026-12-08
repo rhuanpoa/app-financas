@@ -38,6 +38,9 @@ jobs:
           # São valores públicos (vão para o navegador); a proteção dos dados é o RLS.
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          # Versão mostrada no menu do perfil (commit e data da publicação).
+          EXPO_PUBLIC_VERSAO: ${{ github.sha }}
+          EXPO_PUBLIC_VERSAO_DATA: ${{ github.event.head_commit.timestamp }}
 
       - uses: actions/upload-pages-artifact@v3
         with:
