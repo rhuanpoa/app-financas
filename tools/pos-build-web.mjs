@@ -42,16 +42,30 @@ const tags = [
   '<meta name="apple-mobile-web-app-status-bar-style" content="black">',
   '<meta name="apple-mobile-web-app-title" content="Finanças">',
   // Encaixe na tela do iPhone instalado:
-  // - fundo escuro em html/body (antes sobrava uma faixa branca embaixo);
-  // - #root reserva a área do indicador de início (env(safe-area-inset-bottom)) com a cor
-  //   da barra de abas, para ela não ficar por baixo do indicador;
-  // - sem "bounce" da página inteira.
+  // - html/body/#root presos à tela (position: fixed): a página em si nunca rola nem
+  //   escorrega para o lado; só as listas do app rolam por dentro;
+  // - fundo escuro (antes sobrava uma faixa branca embaixo);
+  // - #root reserva a área do indicador de início (env(safe-area-inset-bottom)); o fundo
+  //   da metade de baixo tem a cor da barra de abas, para a faixa parecer parte dela.
+  //   O topo (relógio/bateria) é tratado pelo SafeAreaView das telas.
   `<style id="pwa-iphone">
-      html, body { background-color: #0A0C11; overscroll-behavior: none; }
+      html, body {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background-color: #0A0C11;
+        -webkit-text-size-adjust: 100%;
+      }
       #root {
+        position: fixed;
+        inset: 0;
         box-sizing: border-box;
         padding-bottom: env(safe-area-inset-bottom, 0px);
-        background-color: #151922;
+        background: linear-gradient(#0A0C11 50%, #151922 50%);
       }
     </style>`,
 ].join('\n    ');
@@ -62,8 +76,11 @@ if (!html.includes('rel="manifest"')) {
 }
 html = html.replace('<html lang="en">', '<html lang="pt-BR">');
 // viewport-fit=cover: a página ocupa a tela toda e o env(safe-area-inset-*) passa a valer.
-html = html.replace(/<meta name="viewport" content="([^"]*)"/, (m, c) =>
-  c.includes('viewport-fit') ? m : `<meta name="viewport" content="${c}, viewport-fit=cover"`,
+// maximum-scale=1 / user-scalable=no: o app não fica com zoom preso (o iPhone dava zoom ao
+// tocar num campo de texto, como no login, e a tela ficava maior e deslocada para o lado).
+html = html.replace(
+  /<meta name="viewport" content="[^"]*"/,
+  '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"',
 );
 writeFileSync(indexPath, html);
 

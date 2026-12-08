@@ -208,7 +208,8 @@ const estilos = StyleSheet.create({
     paddingHorizontal: espaco.md,
     color: cores.texto,
     fontFamily: fontes.regular,
-    fontSize: 15,
+    // 16 no mínimo: com menos, o iPhone dá zoom na página ao tocar no campo (e o zoom fica).
+    fontSize: 16,
   },
   botao: {
     minHeight: alvoToque + 8,
