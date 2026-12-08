@@ -173,11 +173,14 @@ export function useMovimentoDoMes(ref = new Date()) {
     queryKey: [...chaves.lancamentos, 'mes', inicio],
     queryFn: () =>
       ok<
-        Pick<LancamentoExtrato, 'tipo' | 'valor_centavos' | 'conta_id' | 'conta_destino_id'>[]
+        Pick<
+          LancamentoExtrato,
+          'tipo' | 'valor_centavos' | 'conta_id' | 'conta_destino_id' | 'data_pagamento'
+        >[]
       >(
         supabase
           .from('lancamentos')
-          .select('tipo, valor_centavos, conta_id, conta_destino_id')
+          .select('tipo, valor_centavos, conta_id, conta_destino_id, data_pagamento')
           .eq('status', 'pago')
           .gte('data_pagamento', inicio)
           .lte('data_pagamento', fim),
@@ -354,5 +357,77 @@ export function useMarcarPago() {
       if (error) throw new Error(error.message);
     },
     onSuccess: () => invalidar(),
+  });
+}
+
+// ---------------------------------------------------------------- início (dashboard)
+
+export type ResumoMes = {
+  entradaPrevista: number;
+  entradaPaga: number;
+  gastoPrevisto: number;
+  gastoPago: number;
+  saldoPrevisto: number;
+};
+
+/** Regra 3 (previsão do mês), da view resumo_mes. Sem lançamentos no mês → tudo zero. */
+export function useResumoMes(ref: Date) {
+  const { inicio } = limitesDoMes(ref);
+  return useQuery({
+    queryKey: [...chaves.lancamentos, 'resumo-mes', inicio],
+    queryFn: async (): Promise<ResumoMes> => {
+      const { data, error } = await supabase
+        .from('resumo_mes')
+        .select(
+          'entrada_prevista_centavos, entrada_paga_centavos, gasto_previsto_centavos, gasto_pago_centavos, saldo_previsto_centavos',
+        )
+        .eq('mes', inicio)
+        .maybeSingle();
+      if (error) throw error;
+      return {
+        entradaPrevista: data?.entrada_prevista_centavos ?? 0,
+        entradaPaga: data?.entrada_paga_centavos ?? 0,
+        gastoPrevisto: data?.gasto_previsto_centavos ?? 0,
+        gastoPago: data?.gasto_pago_centavos ?? 0,
+        saldoPrevisto: data?.saldo_previsto_centavos ?? 0,
+      };
+    },
+  });
+}
+
+/** Regra 8: gasto pago e previsto por categoria no mês (view gastos_categoria_mes). */
+export function useGastosCategoriaMes(ref: Date) {
+  const { inicio } = limitesDoMes(ref);
+  return useQuery({
+    queryKey: [...chaves.lancamentos, 'gastos-categoria', inicio],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('gastos_categoria_mes')
+        .select('categoria_id, pago_centavos, previsto_centavos')
+        .eq('mes', inicio);
+      if (error) throw error;
+      return (data ?? []).map((g) => ({
+        categoria_id: g.categoria_id!,
+        pago: g.pago_centavos ?? 0,
+        previsto: g.previsto_centavos ?? 0,
+      }));
+    },
+  });
+}
+
+/** Próximos vencimentos: o que ainda está previsto (inclui atrasados), do mais antigo. */
+export function useProximosVencimentos(limite = 5) {
+  return useQuery({
+    queryKey: [...chaves.lancamentos, 'proximos', limite],
+    queryFn: () =>
+      ok<LancamentoExtrato[]>(
+        supabase
+          .from('lancamentos')
+          .select(SELECT_EXTRATO)
+          .eq('status', 'previsto')
+          .order('data_vencimento')
+          .order('created_at')
+          .limit(limite) as never,
+      ),
   });
 }
