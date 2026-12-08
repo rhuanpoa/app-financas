@@ -16,14 +16,17 @@ export function formatBRL(centavos: number): string {
 
 /**
  * Converte o texto digitado em centavos. Aceita "1.234,56", "1234,5", "R$ 10", "10".
+ * Ponto só vale como separador de milhar em grupos de 3 ("1.234"); sem vírgula, um ponto
+ * seguido de 1 ou 2 dígitos é decimal (teclado do iPhone em inglês): "10.5" → R$ 10,50.
  * Retorna null se não for um valor válido.
  */
 export function parseBRL(texto: string): number | null {
-  let limpo = texto.replace(/R\$|\s/g, '').replace(/\./g, '').replace('−', '-');
+  let limpo = texto.replace(/R\$|\s/g, '').replace('−', '-');
   const negativo = limpo.startsWith('-');
   if (negativo) limpo = limpo.slice(1);
-  if (!/^\d+(,\d{1,2})?$/.test(limpo)) return null;
-  const [inteiro, decimal = ''] = limpo.split(',');
+  if (/^\d+\.\d{1,2}$/.test(limpo)) limpo = limpo.replace('.', ',');
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)(,\d{1,2})?$/.test(limpo)) return null;
+  const [inteiro, decimal = ''] = limpo.replace(/\./g, '').split(',');
   const centavos = Number(inteiro) * 100 + Number(decimal.padEnd(2, '0'));
   return negativo ? -centavos : centavos;
 }

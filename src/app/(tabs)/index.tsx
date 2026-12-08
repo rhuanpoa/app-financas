@@ -19,6 +19,7 @@ import {
 } from '@/lib/api';
 import { comTransparencia, iniciaisConta } from '@/lib/contas-ui';
 import { formatBRL, hojeISO } from '@/lib/format';
+import { serieDoSaldo } from '@/lib/regras';
 import { useAuth } from '@/providers/auth';
 import { cores, espaco, fontes, raio } from '@/theme';
 
@@ -57,7 +58,7 @@ export default function Inicio() {
 
   const contas = saldos.data ?? [];
   const saldoTotal = contas.reduce((s, c) => s + c.saldo_centavos, 0);
-  const serie = serieDoSaldo(saldoTotal, contas.map((c) => c.conta_id), movimento.data ?? []);
+  const serie = serieDoSaldo(saldoTotal, contas.map((c) => c.conta_id), movimento.data ?? [], hojeISO());
   const variacao = serie.length ? serie[serie.length - 1] - serie[0] : 0;
   const r = resumo.data;
 
@@ -176,46 +177,6 @@ export default function Inicio() {
 }
 
 // ---------------------------------------------------------------- saldo
-
-/**
- * Saldo total no fim de cada dia do mês atual, até hoje, voltando a partir do saldo de agora:
- * saldo(dia) = saldo atual − movimentos pagos depois desse dia. O primeiro ponto é o fim
- * do mês anterior. Transferência entre contas próprias não muda o total (regra 6).
- */
-function serieDoSaldo(
-  saldoAtual: number,
-  contasAtivas: string[],
-  movimentos: {
-    tipo: LancamentoExtrato['tipo'];
-    valor_centavos: number;
-    conta_id: string;
-    conta_destino_id: string | null;
-    data_pagamento: string | null;
-  }[],
-): number[] {
-  const ativas = new Set(contasAtivas);
-  const hoje = hojeISO();
-  const diaHoje = Number(hoje.slice(8, 10));
-  const porDia = new Array<number>(diaHoje + 1).fill(0); // índice = dia do mês
-  for (const l of movimentos) {
-    if (!l.data_pagamento || l.data_pagamento > hoje) continue;
-    let delta = 0;
-    if (l.tipo === 'receita' && ativas.has(l.conta_id)) delta = l.valor_centavos;
-    else if (l.tipo === 'despesa' && ativas.has(l.conta_id)) delta = -l.valor_centavos;
-    else if (l.tipo === 'transferencia') {
-      if (l.conta_destino_id && ativas.has(l.conta_destino_id)) delta += l.valor_centavos;
-      if (ativas.has(l.conta_id)) delta -= l.valor_centavos;
-    }
-    porDia[Number(l.data_pagamento.slice(8, 10))] += delta;
-  }
-  const serie = new Array<number>(diaHoje + 1);
-  let saldo = saldoAtual;
-  for (let d = diaHoje; d >= 0; d--) {
-    serie[d] = saldo;
-    saldo -= porDia[d];
-  }
-  return serie; // serie[0] = fim do mês anterior
-}
 
 function LinhaSaldo({ serie }: { serie: number[] }) {
   const L = 354;

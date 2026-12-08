@@ -2,8 +2,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { hojeISO } from '@/lib/format';
+import { limitesDoMes } from '@/lib/regras';
 import { supabase } from '@/lib/supabase';
 import type { Enums, Tables } from '@/types/database';
+
+export { limitesDoMes, resumirMes, sentido } from '@/lib/regras';
 
 export type Conta = Tables<'contas'>;
 export type Categoria = Tables<'categorias'>;
@@ -96,15 +99,6 @@ export function useCategorias(tipo?: Enums<'tipo_categoria'>) {
 
 // ---------------------------------------------------------------- extrato
 
-/** Primeiro e último dia do mês de `ref`, no formato do Postgres (aaaa-mm-dd). */
-export function limitesDoMes(ref = new Date()) {
-  const a = ref.getFullYear();
-  const m = ref.getMonth();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const ultimo = new Date(a, m + 1, 0).getDate();
-  return { inicio: `${a}-${pad(m + 1)}-01`, fim: `${a}-${pad(m + 1)}-${pad(ultimo)}` };
-}
-
 export type LancamentoExtrato = {
   id: string;
   tipo: Enums<'tipo_lancamento'>;
@@ -188,47 +182,6 @@ export function useMovimentoDoMes(ref = new Date()) {
   });
 }
 
-/**
- * Sentido de um lançamento do ponto de vista de uma conta (ou de todas, contaId = null).
- * Transferência entre contas próprias: sai de uma e entra na outra.
- */
-export function sentido(
-  l: Pick<LancamentoExtrato, 'tipo' | 'conta_id' | 'conta_destino_id'>,
-  contaId: string | null,
-): 'entrada' | 'saida' {
-  if (l.tipo === 'receita') return 'entrada';
-  if (l.tipo === 'despesa') return 'saida';
-  if (contaId && l.conta_destino_id === contaId) return 'entrada';
-  return 'saida';
-}
-
-/**
- * Entrou/saiu no mês. Para uma conta, transferências contam (movem o saldo dela).
- * Para todas as contas, transferências entre contas próprias se anulam e ficam fora
- * (regra 6); a saída para investimento conta como saída.
- */
-export function resumirMes(
-  movimentos: Pick<LancamentoExtrato, 'tipo' | 'valor_centavos' | 'conta_id' | 'conta_destino_id'>[],
-  contaId: string | null,
-) {
-  let entrou = 0;
-  let saiu = 0;
-  for (const l of movimentos) {
-    if (contaId) {
-      if (l.conta_id === contaId) {
-        if (l.tipo === 'receita') entrou += l.valor_centavos;
-        else saiu += l.valor_centavos;
-      } else if (l.conta_destino_id === contaId) {
-        entrou += l.valor_centavos;
-      }
-    } else if (l.tipo === 'receita') {
-      entrou += l.valor_centavos;
-    } else if (l.tipo === 'despesa' || (l.tipo === 'transferencia' && !l.conta_destino_id)) {
-      saiu += l.valor_centavos;
-    }
-  }
-  return { entrou, saiu };
-}
 
 // ---------------------------------------------------------------- recorrências
 

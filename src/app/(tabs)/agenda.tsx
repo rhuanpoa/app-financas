@@ -14,6 +14,7 @@ import {
   type ParcelamentoComParcelas,
 } from '@/lib/api';
 import { formatBRL } from '@/lib/format';
+import { parcelaDaVez as regraParcelaDaVez } from '@/lib/regras';
 import { cores, espaco, fontes, raio } from '@/theme';
 
 const ABAS = ['Parcelas', 'Gastos fixos'] as const;
@@ -142,24 +143,9 @@ function Legenda({ cor, texto }: { cor: string; texto: string }) {
 
 // ---------------------------------------------------------------- parcelas
 
-/**
- * Qual parcela mostrar de cada compra:
- *   1. a mais antiga ainda prevista com vencimento até o fim do mês (atrasada ou do mês);
- *   2. senão, a do mês já paga (para mostrar "Paga em ..." e poder desfazer);
- *   3. senão, a próxima prevista de um mês futuro (pagar adiantado).
- * Compras já quitadas, sem parcela paga neste mês, não aparecem.
- */
+/** Qual parcela mostrar de cada compra (regra em lib/regras.ts). */
 function parcelaDaVez(p: ParcelamentoComParcelas, inicio: string, fim: string) {
-  const previstas = p.parcelas.filter((x) => x.status === 'previsto');
-  const devida = previstas.find((x) => x.data_vencimento <= fim);
-  if (devida) return { parcela: devida, adiantada: false };
-  const pagaNoMes = p.parcelas.find(
-    (x) => x.status === 'pago' && x.data_pagamento && x.data_pagamento >= inicio && x.data_pagamento <= fim,
-  );
-  // Se pagou adiantado neste mês, mostra essa (com "desfazer") em vez da seguinte.
-  if (pagaNoMes) return { parcela: pagaNoMes, adiantada: false };
-  if (previstas[0]) return { parcela: previstas[0], adiantada: true };
-  return null;
+  return regraParcelaDaVez(p.parcelas, inicio, fim);
 }
 
 function ListaParcelas({

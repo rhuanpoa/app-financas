@@ -11,6 +11,22 @@ copy .env.example .env.local   # preencha com a URL e a chave pública do Supaba
 npm run web
 ```
 
+## Testes
+
+```powershell
+npm test
+```
+
+Roda os testes das regras calculadas no app ([src/lib/regras.ts](src/lib/regras.ts) e [src/lib/format.ts](src/lib/format.ts)) com o test runner do próprio Node (precisa do Node 23.6 ou mais novo, que executa TypeScript direto).
+
+As regras do banco (saldo, previsto × pago, previsão do mês, parcelas, recorrência, transferência, investimento, orçamento e RLS entre usuários) ficam em [supabase/tests/regras.sql](supabase/tests/regras.sql). O script cria dois usuários de teste numa transação e desfaz tudo no fim (`rollback`), então pode rodar no banco de produção sem deixar dados:
+
+```powershell
+psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f supabase/tests/regras.sql
+```
+
+Ou cole o arquivo no SQL Editor do Supabase. Se passar, a última linha é `OK`; se falhar, o erro diz qual regra quebrou.
+
 ## Banco (Supabase)
 
 Projeto `app-financas` (ref `hoziwzzrmnaktkijhaan`, região sa-east-1).

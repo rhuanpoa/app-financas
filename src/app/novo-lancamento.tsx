@@ -18,6 +18,7 @@ import {
   parseData,
   somarMeses,
 } from '@/lib/format';
+import { dividirParcelas } from '@/lib/regras';
 import { supabase } from '@/lib/supabase';
 import { cores, espaco, fontes, raio } from '@/theme';
 
@@ -310,8 +311,9 @@ function Formulario({ contas }: { contas: Conta[] }) {
 
 /** "3x de R$ 33,33" ou "2x de R$ 33,33 e 1x de R$ 33,34" (sobra na última, regra 4) + total. */
 function resumoParcelas(total: number, n: number) {
-  const base = Math.floor(total / n);
-  const ultima = total - base * (n - 1);
+  const parcelas = dividirParcelas(total, n);
+  const base = parcelas[0];
+  const ultima = parcelas[n - 1];
   const partes =
     ultima === base
       ? `${n}x de ${formatBRL(base)}`
