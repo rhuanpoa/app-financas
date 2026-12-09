@@ -1,4 +1,4 @@
-// Detalhe de um lançamento: corrigir descrição e categoria, ou excluir.
+// Detalhe de um lançamento: corrigir valor, descrição e categoria, marcar como pago ou excluir.
 // Útil principalmente para as compras do Apple Pay, que entram como "Outros" na primeira vez.
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CabecalhoVoltar } from '@/components/cabecalho-voltar';
+import { CampoValor } from '@/components/campo-valor';
+import { ConfirmarPagamento } from '@/components/confirmar-pagamento';
 import { SecaoRecorrencia } from '@/components/secao-recorrencia';
 import { Botao, Campo, Cartao, Chip, TelaRolavel, Texto } from '@/components/ui';
 import {
@@ -40,7 +42,9 @@ export default function TelaLancamento() {
       </TelaRolavel>
     );
   }
-  return <DetalheLancamento key={lanc.data.id} l={lanc.data} />;
+  // A chave muda quando valor ou status mudam (ex.: pago com outro valor): o formulário recomeça.
+  const l = lanc.data;
+  return <DetalheLancamento key={`${l.id}-${l.valor_centavos}-${l.status}`} l={l} />;
 }
 
 function DetalheLancamento({ l }: { l: LancamentoExtrato }) {
@@ -49,6 +53,8 @@ function DetalheLancamento({ l }: { l: LancamentoExtrato }) {
   const invalidar = useInvalidarFinancas();
   const marcar = useMarcarPago();
 
+  const [valor, setValor] = useState(l.valor_centavos);
+  const [pagando, setPagando] = useState(false);
   const [descricao, setDescricao] = useState(l.descricao);
   const [categoriaId, setCategoriaId] = useState<string | null>(l.categoria_id);
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
@@ -59,9 +65,14 @@ function DetalheLancamento({ l }: { l: LancamentoExtrato }) {
   const salvar = useMutation({
     mutationFn: async () => {
       if (!descricao.trim()) throw new Error('Informe a descrição.');
+      if (valor <= 0) throw new Error('Informe o valor.');
       const { error } = await supabase
         .from('lancamentos')
-        .update({ descricao: descricao.trim(), categoria_id: categoriaId })
+        .update({
+          descricao: descricao.trim(),
+          categoria_id: categoriaId,
+          ...(valor !== l.valor_centavos ? { valor_centavos: valor } : {}),
+        })
         .eq('id', id);
       if (error) throw error;
     },
@@ -86,14 +97,20 @@ function DetalheLancamento({ l }: { l: LancamentoExtrato }) {
 
   const transferencia = l.tipo === 'transferencia';
   const corValor = l.tipo === 'receita' ? cores.entrada : l.tipo === 'despesa' ? cores.saida : cores.destaqueClaro;
-  const alterado = descricao.trim() !== l.descricao || categoriaId !== l.categoria_id;
+  // Transferência (ex.: aporte em investimento) não muda de valor por aqui.
+  const podeMudarValor = !transferencia;
+  const alterado = descricao.trim() !== l.descricao || categoriaId !== l.categoria_id || valor !== l.valor_centavos;
 
   return (
     <TelaRolavel>
       <CabecalhoVoltar titulo={ROTULO_TIPO[l.tipo]} voltarPara="/contas" />
 
       <Cartao style={{ gap: espaco.md }}>
-        <Texto style={[estilos.valor, { color: corValor }]}>{formatBRL(l.valor_centavos)}</Texto>
+        {podeMudarValor ? (
+          <CampoValor centavos={valor} onChange={setValor} cor={corValor} />
+        ) : (
+          <Texto style={[estilos.valor, { color: corValor }]}>{formatBRL(l.valor_centavos)}</Texto>
+        )}
         <Info rotulo={l.status === 'pago' ? 'Pago em' : 'Vence em'}>
           {formatData(l.data_pagamento ?? l.data_vencimento)}
         </Info>
@@ -114,14 +131,22 @@ function DetalheLancamento({ l }: { l: LancamentoExtrato }) {
         variante={l.status === 'pago' ? 'secundario' : 'primario'}
         carregando={marcar.isPending}
         onPress={() =>
-          marcar.mutate({ id, pago: l.status !== 'pago' }, { onError: (e) => setErro(e.message) })
+          l.status === 'pago'
+            ? marcar.mutate({ id, pago: false }, { onError: (e) => setErro(e.message) })
+            : setPagando(true)
         }>
         {l.status === 'pago'
           ? 'Desfazer pagamento (volta a previsto)'
           : l.tipo === 'receita'
-            ? 'Marcar como recebido hoje'
-            : 'Marcar como pago hoje'}
+            ? 'Marcar como recebido'
+            : 'Marcar como pago'}
       </Botao>
+      {pagando && (
+        <ConfirmarPagamento
+          item={{ ...l, valor_centavos: valor }}
+          onFechar={() => setPagando(false)}
+        />
+      )}
 
       <Campo rotulo="Descrição" value={descricao} onChangeText={setDescricao} />
 

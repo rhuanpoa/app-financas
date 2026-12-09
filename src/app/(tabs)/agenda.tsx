@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { ConfirmarPagamento, type APagar } from '@/components/confirmar-pagamento';
 import { Botao, Segmentado, TelaRolavel, Texto } from '@/components/ui';
 import {
   limitesDoMes,
@@ -44,10 +45,13 @@ export default function Agenda() {
   const parcelamentos = useParcelamentos();
   const marcar = useMarcarPago();
   const [erro, setErro] = useState<string | null>(null);
+  // Marcar como pago abre a confirmação (valor pago e data); desfazer é direto.
+  const [pagando, setPagando] = useState<APagar | null>(null);
 
-  const alternar = (id: string, pago: boolean) => {
+  const alternar = (item: APagar, pagar: boolean) => {
     setErro(null);
-    marcar.mutate({ id, pago }, { onError: (e) => setErro(e.message) });
+    if (pagar) return setPagando(item);
+    marcar.mutate({ id: item.id, pago: false }, { onError: (e) => setErro(e.message) });
   };
   const ocupado = (id: string) => marcar.isPending && marcar.variables?.id === id;
 
@@ -132,6 +136,8 @@ export default function Agenda() {
       )}
       {(mes.isLoading || parcelamentos.isLoading) && <Texto cor={cores.textoSecundario}>Carregando…</Texto>}
 
+      {pagando && <ConfirmarPagamento item={pagando} onFechar={() => setPagando(null)} />}
+
       {aba === 'Eventos' ? (
         <ListaEventos
           eventos={eventos.data ?? []}
@@ -181,7 +187,7 @@ function ListaParcelas({
   parcelamentos: ParcelamentoComParcelas[];
   inicio: string;
   fim: string;
-  onAlternar: (id: string, pago: boolean) => void;
+  onAlternar: (item: APagar, pagar: boolean) => void;
   ocupado: (id: string) => boolean;
   carregado: boolean;
 }) {
@@ -254,7 +260,18 @@ function ListaParcelas({
                 pago={paga}
                 rotulo={paga ? 'Paga' : vez.adiantada ? 'Pagar adiantado' : 'Marcar como paga'}
                 ocupado={ocupado(atual.id)}
-                onPress={() => onAlternar(atual.id, !paga)}
+                onPress={() =>
+                  onAlternar(
+                    {
+                      id: atual.id,
+                      descricao: `${p.descricao} (${atual.parcela_numero}/${p.num_parcelas})`,
+                      valor_centavos: atual.valor_centavos,
+                      data_vencimento: atual.data_vencimento,
+                      tipo: 'despesa',
+                    },
+                    !paga,
+                  )
+                }
               />
             </View>
           </View>
@@ -311,7 +328,7 @@ function ListaFixos({
 }: {
   lancs: LancamentoExtrato[];
   inicio: string;
-  onAlternar: (id: string, pago: boolean) => void;
+  onAlternar: (item: APagar, pagar: boolean) => void;
   ocupado: (id: string) => boolean;
   carregado: boolean;
 }) {
@@ -352,7 +369,7 @@ function ItemFixo({
 }: {
   l: LancamentoExtrato;
   inicio: string;
-  onAlternar: (id: string, pago: boolean) => void;
+  onAlternar: (item: APagar, pagar: boolean) => void;
   ocupado: boolean;
 }) {
   const pago = l.status === 'pago';
@@ -401,7 +418,7 @@ function ItemFixo({
           accessibilityRole="button"
           accessibilityHint={pago ? 'Toque para desfazer' : undefined}
           disabled={ocupado}
-          onPress={() => onAlternar(l.id, !pago)}
+          onPress={() => onAlternar(l, !pago)}
           hitSlop={8}
           style={({ pressed }) => [
             estilos.selo,

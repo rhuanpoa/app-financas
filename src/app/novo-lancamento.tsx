@@ -4,9 +4,10 @@
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CampoValor } from '@/components/campo-valor';
 import { Botao, Campo, Chip, Contador, Interruptor, Segmentado, Texto } from '@/components/ui';
 import { useCategorias, useContas, useInvalidarFinancas, type Conta } from '@/lib/api';
 import {
@@ -337,43 +338,6 @@ function resumoParcelas(total: number, n: number) {
   return `${partes} · total ${formatBRL(total)}`;
 }
 
-/** Valor grande, digitado como no app do banco: cada dígito entra pela direita (centavos). */
-function CampoValor({
-  centavos,
-  onChange,
-  cor,
-}: {
-  centavos: number;
-  onChange: (c: number) => void;
-  cor: string;
-}) {
-  const texto = centavos ? formatBRL(centavos).replace('R$ ', '') : '';
-  // largura acompanha o número, para o "R$" ficar colado nele
-  const largura = Math.max(4, texto.length) * 26 + 8;
-  return (
-    <View style={estilos.valorBloco}>
-      <Texto variante="legenda">Valor</Texto>
-      <View style={estilos.valorLinha}>
-        <Texto style={[estilos.valorPrefixo, { color: cor }]}>R$</Texto>
-        <TextInput
-          accessibilityLabel="Valor"
-          value={texto}
-          onChangeText={(t) => {
-            const digitos = t.replace(/\D/g, '').slice(0, 11);
-            onChange(digitos ? Number(digitos) : 0);
-          }}
-          placeholder="0,00"
-          placeholderTextColor={cores.textoSecundario}
-          keyboardType="number-pad"
-          inputMode="numeric"
-          selectionColor={cor}
-          style={[estilos.valorInput, { color: cor, width: largura }]}
-        />
-      </View>
-    </View>
-  );
-}
-
 function EscolhaConta({
   rotulo,
   contas,
@@ -467,18 +431,6 @@ const estilos = StyleSheet.create({
     backgroundColor: cores.fundo,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco.sm },
-  valorBloco: { alignItems: 'center', gap: 4, paddingVertical: 10 },
-  valorLinha: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  valorPrefixo: { fontFamily: fontes.bold, fontSize: 30 },
-  valorInput: {
-    fontFamily: fontes.bold,
-    fontSize: 42,
-    letterSpacing: -1,
-    maxWidth: 300,
-    textAlign: 'left',
-    paddingVertical: 0,
-    outlineWidth: 0, // web: sem a moldura de foco (o cursor já mostra o foco)
-  },
   opcoes: {
     backgroundColor: cores.cartao,
     borderWidth: 1,

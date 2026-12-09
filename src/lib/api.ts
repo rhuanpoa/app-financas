@@ -298,12 +298,28 @@ export function useParcelamentos() {
 export function useMarcarPago() {
   const invalidar = useInvalidarFinancas();
   return useMutation({
-    mutationFn: async ({ id, pago }: { id: string; pago: boolean }) => {
+    mutationFn: async ({
+      id,
+      pago,
+      valorCentavos,
+      data,
+    }: {
+      id: string;
+      pago: boolean;
+      /** Valor pago de fato, se for diferente do previsto (ex.: internet de 200 que veio 139). */
+      valorCentavos?: number;
+      /** Data do pagamento (padrão: hoje). */
+      data?: string;
+    }) => {
       const { error } = await supabase
         .from('lancamentos')
         .update(
           pago
-            ? { status: 'pago', data_pagamento: hojeISO() }
+            ? {
+                status: 'pago',
+                data_pagamento: data ?? hojeISO(),
+                ...(valorCentavos && valorCentavos > 0 ? { valor_centavos: valorCentavos } : {}),
+              }
             : { status: 'previsto', data_pagamento: null },
         )
         .eq('id', id);
