@@ -509,6 +509,43 @@ export type Database = {
           },
         ]
       }
+      telegram_vinculos: {
+        Row: {
+          chat_id: string | null
+          codigo_expira_em: string | null
+          codigo_hash: string | null
+          conta_padrao_id: string | null
+          created_at: string
+          nome_chat: string | null
+          ultimo_uso_em: string | null
+          user_id: string
+          vinculado_em: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id?: string | null
+          codigo_expira_em?: string | null
+          codigo_hash?: string | null
+          conta_padrao_id?: string | null
+          created_at?: string
+          nome_chat?: string | null
+          ultimo_uso_em?: string | null
+          user_id?: string
+          vinculado_em?: string | null
+        }
+        Update: {
+          chat_id?: string | null
+          codigo_expira_em?: string | null
+          codigo_hash?: string | null
+          conta_padrao_id?: string | null
+          created_at?: string
+          nome_chat?: string | null
+          ultimo_uso_em?: string | null
+          user_id?: string
+          vinculado_em?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       gastos_categoria_mes: {
@@ -620,6 +657,8 @@ export type Database = {
         Returns: string
       }
       gerar_token_atalho: { Args: { conta_padrao?: string }; Returns: string }
+      gerar_codigo_telegram: { Args: { conta_padrao?: string }; Returns: string }
+      definir_conta_telegram: { Args: { conta: string | null }; Returns: undefined }
       registrar_compra_atalho: {
         Args: {
           cartao?: string

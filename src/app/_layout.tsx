@@ -68,6 +68,7 @@ function Navegacao() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="novo-lancamento" options={{ presentation: 'modal' }} />
         <Stack.Screen name="atalho" />
+        <Stack.Screen name="telegram" />
         <Stack.Screen name="conta/[id]" />
         <Stack.Screen name="lancamento/[id]" />
         <Stack.Screen name="categorias" />

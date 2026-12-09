@@ -38,6 +38,7 @@ export function LinhaLancamento({
     partes.push('fixo');
   }
   if (l.origem === 'atalho') partes.push('Apple Pay');
+  else if (l.origem === 'telegram') partes.push('Telegram');
 
   return (
     <Pressable

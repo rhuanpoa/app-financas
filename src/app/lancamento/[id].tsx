@@ -106,6 +106,7 @@ function DetalheLancamento({ l }: { l: LancamentoExtrato }) {
           <Info rotulo="Parcela">{`${l.parcela_numero} de ${l.parcelamento.num_parcelas}`}</Info>
         )}
         {l.origem === 'atalho' && <Info rotulo="Origem">Apple Pay (atalho do iPhone)</Info>}
+        {l.origem === 'telegram' && <Info rotulo="Origem">Mensagem no Telegram</Info>}
       </Cartao>
 
       {/* Regra 2: previsto → pago (pode ser antes do vencimento); pago → volta a previsto. */}

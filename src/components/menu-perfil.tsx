@@ -1,5 +1,5 @@
 // Ícone do perfil (canto da tela Início) e o menu que abre ao tocar nele:
-// atalho do iPhone, buscar atualização do app e sair.
+// atalho do iPhone, Telegram, buscar atualização do app e sair.
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
@@ -88,6 +88,14 @@ function MenuPerfil({ nome, email, onFechar }: { nome: string; email?: string; o
               onPress={() => {
                 onFechar();
                 router.push('/atalho');
+              }}
+            />
+            <Item
+              titulo="Telegram"
+              detalhe="Mande “gastei 30 na sorveteria” para o bot"
+              onPress={() => {
+                onFechar();
+                router.push('/telegram');
               }}
             />
             {atualizacao.data === 'nova' ? (
