@@ -111,7 +111,7 @@ export default function Telegram() {
           <Texto variante="titulo">Telegram</Texto>
         </View>
         <Texto cor={cores.textoSecundario}>
-          Mande uma mensagem como &quot;gastei 30 na sorveteria&quot; para o seu bot e o lançamento entra sozinho, com
+          Mande uma mensagem ou um áudio como &quot;gastei 30 na sorveteria&quot; para o seu bot e o lançamento entra sozinho, com
           categoria e conta. Você recebe a confirmação na hora.
         </Texto>
 

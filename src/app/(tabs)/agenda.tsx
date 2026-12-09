@@ -1,23 +1,29 @@
 // Compromissos (design/06-parcelas-gastos-fixos.html): quanto falta pagar no mês,
-// parcelas e gastos fixos, com "Marcar como pago" (pode pagar adiantado — regra 2).
-import { router } from 'expo-router';
+// parcelas e gastos fixos, com "Marcar como pago" (pode pagar adiantado — regra 2),
+// e eventos (barbeiro, médico...) com lembrete por notificação no app.
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { Segmentado, TelaRolavel, Texto } from '@/components/ui';
+import { Botao, Segmentado, TelaRolavel, Texto } from '@/components/ui';
 import {
   limitesDoMes,
+  useEventos,
   useCompromissosMes,
   useMarcarPago,
   useParcelamentos,
   type LancamentoExtrato,
+  type Evento,
   type ParcelamentoComParcelas,
 } from '@/lib/api';
-import { formatBRL } from '@/lib/format';
+import { formatBRL, hojeISO } from '@/lib/format';
+import { horaCurta } from '@/lib/lembretes';
+import { ativarPush, desativarPush, estadoPush, type EstadoPush } from '@/lib/push';
 import { parcelaDaVez as regraParcelaDaVez } from '@/lib/regras';
 import { cores, espaco, fontes, raio } from '@/theme';
 
-const ABAS = ['Parcelas', 'Gastos fixos'] as const;
+const ABAS = ['Parcelas', 'Gastos fixos', 'Eventos'] as const;
 type Aba = (typeof ABAS)[number];
 const MESES = [
   'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
@@ -28,7 +34,10 @@ const MESES = [
 const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 export default function Agenda() {
-  const [aba, setAba] = useState<Aba>('Parcelas');
+  // ?aba=Eventos (link da notificação) abre direto na aba de eventos.
+  const { aba: abaParam } = useLocalSearchParams<{ aba?: string }>();
+  const [aba, setAba] = useState<Aba>(ABAS.find((a) => a === abaParam) ?? 'Parcelas');
+  const eventos = useEventos();
   const hoje = new Date();
   const { inicio, fim } = limitesDoMes(hoje);
   const mes = useCompromissosMes(hoje);
@@ -54,7 +63,7 @@ export default function Agenda() {
     .reduce((s, l) => s + l.valor_centavos, 0);
   const pendente = total - pago;
 
-  const atualizando = mes.isRefetching || parcelamentos.isRefetching;
+  const atualizando = mes.isRefetching || parcelamentos.isRefetching || eventos.isRefetching;
 
   return (
     <TelaRolavel
@@ -62,6 +71,7 @@ export default function Agenda() {
       onAtualizar={() => {
         mes.refetch();
         parcelamentos.refetch();
+        eventos.refetch();
       }}>
       <View style={estilos.cabecalho}>
         <Texto variante="titulo" style={{ flex: 1 }}>
@@ -69,9 +79,15 @@ export default function Agenda() {
         </Texto>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/novo-lancamento', params: { tipo: 'despesa', pago: '0' } })}
+          onPress={() =>
+            aba === 'Eventos'
+              ? router.push('/evento')
+              : router.push({ pathname: '/novo-lancamento', params: { tipo: 'despesa', pago: '0' } })
+          }
           style={({ pressed }) => [estilos.botaoCabecalho, pressed && { opacity: 0.8 }]}>
-          <Texto style={{ fontFamily: fontes.medio, fontSize: 13 }}>+ Cadastrar despesa</Texto>
+          <Texto style={{ fontFamily: fontes.medio, fontSize: 13 }}>
+            {aba === 'Eventos' ? '+ Novo evento' : '+ Cadastrar despesa'}
+          </Texto>
         </Pressable>
       </View>
 
@@ -116,7 +132,13 @@ export default function Agenda() {
       )}
       {(mes.isLoading || parcelamentos.isLoading) && <Texto cor={cores.textoSecundario}>Carregando…</Texto>}
 
-      {aba === 'Parcelas' ? (
+      {aba === 'Eventos' ? (
+        <ListaEventos
+          eventos={eventos.data ?? []}
+          carregado={eventos.isSuccess}
+          erro={eventos.error?.message ?? null}
+        />
+      ) : aba === 'Parcelas' ? (
         <ListaParcelas
           parcelamentos={parcelamentos.data ?? []}
           inicio={inicio}
@@ -400,6 +422,154 @@ function ItemFixo({
           )}
         </Pressable>
       </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- eventos
+
+const DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+function rotuloDia(iso: string) {
+  if (iso === hojeISO()) return 'Hoje';
+  if (iso === hojeISO(1)) return 'Amanhã';
+  const d = new Date(`${iso}T12:00:00`);
+  return `${DIAS_SEMANA[d.getDay()]}, ${diaMes(iso)}`.replace(/^./, (c) => c.toUpperCase());
+}
+
+function ListaEventos({ eventos, carregado, erro }: { eventos: Evento[]; carregado: boolean; erro: string | null }) {
+  const hoje = hojeISO();
+  const futuros = eventos.filter((e) => e.data >= hoje);
+  const passados = eventos.filter((e) => e.data < hoje).reverse();
+
+  // Agrupa por dia, na ordem.
+  const grupos: { dia: string; itens: Evento[] }[] = [];
+  for (const e of futuros) {
+    const g = grupos[grupos.length - 1];
+    if (g?.dia === e.data) g.itens.push(e);
+    else grupos.push({ dia: e.data, itens: [e] });
+  }
+
+  return (
+    <View style={{ gap: espaco.sm }}>
+      <CartaoNotificacoes />
+      {erro &&
+        (/schema cache|does not exist/.test(erro) ? (
+          <Vazio texto="Os eventos ainda não foram criados no banco (falta rodar o SQL no Supabase)." />
+        ) : (
+          <Texto cor={cores.saida}>{erro}</Texto>
+        ))}
+      {carregado && futuros.length === 0 && (
+        <Vazio texto="Nenhum evento marcado. Toque em “+ Novo evento” para anotar barbeiro, médico, reunião… e receber um lembrete." />
+      )}
+      {grupos.map((g) => (
+        <View key={g.dia} style={{ gap: espaco.sm }}>
+          <Texto variante="legenda" style={{ marginTop: espaco.xs }}>
+            {rotuloDia(g.dia)}
+          </Texto>
+          {g.itens.map((e) => (
+            <ItemEvento key={e.id} e={e} />
+          ))}
+        </View>
+      ))}
+      {passados.length > 0 && (
+        <>
+          <Texto variante="legenda" style={{ marginTop: espaco.sm }}>
+            Últimos 7 dias
+          </Texto>
+          {passados.map((e) => (
+            <ItemEvento key={e.id} e={e} passado />
+          ))}
+        </>
+      )}
+    </View>
+  );
+}
+
+function ItemEvento({ e, passado }: { e: Evento; passado?: boolean }) {
+  const avisos = [e.avisar_dia_antes && '1 dia antes', e.avisar_no_dia && 'no dia'].filter(Boolean).join(' e ');
+  const meta = [passado ? diaMes(e.data) : null, avisos ? `🔔 ${avisos}` : 'sem lembrete', e.observacao]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push({ pathname: '/evento', params: { id: e.id } })}
+      style={({ pressed }) => [
+        estilos.cartao,
+        { flexDirection: 'row', alignItems: 'center', gap: espaco.md },
+        passado && { opacity: 0.55 },
+        pressed && { opacity: 0.8 },
+      ]}>
+      <View style={{ width: 46, alignItems: 'center' }}>
+        <Texto style={{ fontFamily: fontes.bold, fontSize: 15, color: cores.destaqueClaro }}>
+          {horaCurta(e.hora) ?? '—'}
+        </Texto>
+      </View>
+      <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
+        <Texto style={estilos.nome} numberOfLines={1}>
+          {e.titulo}
+        </Texto>
+        <Texto style={estilos.meta} numberOfLines={1}>
+          {meta}
+        </Texto>
+      </View>
+      <Texto style={{ color: cores.textoSecundario, fontSize: 18 }}>›</Texto>
+    </Pressable>
+  );
+}
+
+const TEXTO_PUSH: Record<Exclude<EstadoPush, 'ativo'>, string> = {
+  desativado: 'Ative para receber os lembretes dos eventos neste aparelho.',
+  instalar:
+    'Para receber notificações no iPhone, abra o app pelo ícone da tela de início (Safari → Compartilhar → Adicionar à Tela de Início).',
+  negado: 'As notificações estão bloqueadas. Libere em Ajustes do iPhone → Notificações → Finanças.',
+  indisponivel: 'Este navegador não recebe notificações. Os lembretes vão pelo Telegram, se estiver vinculado.',
+};
+
+function CartaoNotificacoes() {
+  const qc = useQueryClient();
+  const estado = useQuery({ queryKey: ['push-estado'], queryFn: estadoPush, staleTime: 60_000 });
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const mudar = async (fn: () => Promise<unknown>) => {
+    setErro(null);
+    setOcupado(true);
+    try {
+      await fn();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+      qc.invalidateQueries({ queryKey: ['push-estado'] });
+    }
+  };
+
+  if (!estado.data) return null;
+  if (estado.data === 'ativo') {
+    return (
+      <View style={[estilos.cartao, { flexDirection: 'row', alignItems: 'center', gap: espaco.md }]}>
+        <Texto style={{ flex: 1, fontSize: 13, color: cores.textoSecundario }}>
+          <Texto style={{ fontSize: 13, color: cores.entrada, fontFamily: fontes.semibold }}>🔔 Notificações ativas</Texto>{' '}
+          neste aparelho.
+        </Texto>
+        <Pressable accessibilityRole="button" disabled={ocupado} onPress={() => mudar(desativarPush)} hitSlop={8}>
+          <Texto style={{ fontSize: 12, color: cores.textoSecundario, textDecorationLine: 'underline' }}>Desativar</Texto>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <View style={[estilos.cartao, { borderColor: cores.destaque }]}>
+      <Texto style={{ fontFamily: fontes.semibold, fontSize: 14 }}>🔔 Lembretes no app</Texto>
+      <Texto style={estilos.meta}>{TEXTO_PUSH[estado.data]}</Texto>
+      {estado.data === 'desativado' && (
+        <Botao onPress={() => mudar(ativarPush)} carregando={ocupado}>
+          Ativar notificações
+        </Botao>
+      )}
+      {erro && <Texto style={{ fontSize: 12, color: cores.saida }}>{erro}</Texto>}
     </View>
   );
 }

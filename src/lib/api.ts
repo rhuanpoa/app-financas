@@ -685,3 +685,58 @@ export function useExcluirOperacao() {
     onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: chaveCarteira }), invalidar()]),
   });
 }
+
+// ---------------------------------------------------------------- eventos da agenda
+
+export type Evento = Tables<'eventos'>;
+export const chaveEventos = ['eventos'] as const;
+
+/** Eventos de hoje em diante (e os de até 7 dias atrás, para ainda aparecerem como "passados"). */
+export function useEventos() {
+  return useQuery({
+    queryKey: chaveEventos,
+    queryFn: () =>
+      ok<Evento[]>(
+        supabase
+          .from('eventos')
+          .select('*')
+          .gte('data', hojeISO(-7))
+          .order('data')
+          .order('hora', { nullsFirst: true }),
+      ),
+  });
+}
+
+export function useEvento(id: string | undefined) {
+  return useQuery({
+    queryKey: [...chaveEventos, id],
+    enabled: !!id,
+    queryFn: () => ok<Evento>(supabase.from('eventos').select('*').eq('id', id!).single()),
+  });
+}
+
+export type DadosEvento = Pick<Evento, 'titulo' | 'data' | 'hora' | 'observacao' | 'avisar_dia_antes' | 'avisar_no_dia'>;
+
+export function useSalvarEvento() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...dados }: DadosEvento & { id?: string }) => {
+      const { error } = id
+        ? await supabase.from('eventos').update(dados).eq('id', id)
+        : await supabase.from('eventos').insert(dados);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: chaveEventos }),
+  });
+}
+
+export function useExcluirEvento() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('eventos').delete().eq('id', id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: chaveEventos }),
+  });
+}

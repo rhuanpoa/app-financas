@@ -28,6 +28,16 @@ function baseDoSite(entry: string) {
   return entry.split('/_expo/')[0];
 }
 
+/**
+ * Endereço base do site em execução (ex.: https://rhuanpoa.github.io/app-financas).
+ * No servidor de desenvolvimento, a origem (http://localhost:8081). Só na web.
+ */
+export function baseDoSiteAtual(): string | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  const atual = entryAtual();
+  return atual ? baseDoSite(atual) : window.location.origin;
+}
+
 export type EstadoAtualizacao = 'nova' | 'atual' | 'indisponivel';
 
 export async function verificarAtualizacao(): Promise<EstadoAtualizacao> {

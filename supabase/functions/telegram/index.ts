@@ -8,6 +8,8 @@
 // Proteção: no setWebhook vai secret_token=<TELEGRAM_SEGREDO>; o Telegram manda esse valor
 // no cabeçalho X-Telegram-Bot-Api-Secret-Token e tudo sem ele é recusado.
 //
+// Áudio (mensagem de voz) também vale: é transcrito pela OpenAI e segue como texto.
+//
 // Comandos: "vincular 123456" ou /start 123456 (código gerado no app), "desfazer", "saldo",
 // "ajuda". Qualquer outro texto vira lançamento: "gastei 30 na sorveteria", "recebi 500 do
 // freela", "paguei a luz 180 ontem no nubank", "celular 1200 em 10x".
@@ -16,12 +18,15 @@
 //   TELEGRAM_SEGREDO   o mesmo usado no setWebhook (letras, números, _ e -)
 //   OPENAI_API_KEY     chave da API da OpenAI (platform.openai.com → API keys)
 //   OPENAI_MODEL       opcional; padrão gpt-4o-mini
+//   TELEGRAM_BOT_TOKEN token do bot (BotFather); só para baixar os áudios
 // SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY o Supabase já coloca sozinho.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const MODELO = env('OPENAI_MODEL') || 'gpt-4o-mini';
 const MAX_TEXTO = 500;
+const MAX_AUDIO_SEG = 90;
+const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
 const MAX_TENTATIVAS_SEM_VINCULO = 10; // por hora, de um chat que não está vinculado
 
 const admin = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), {
@@ -60,6 +65,7 @@ const AJUDA =
   '• paguei a luz 180 ontem no nubank\n' +
   '• celular 1200 em 10x\n' +
   '• vou pagar o aluguel 1500 dia 10 (fica previsto)\n\n' +
+  'Pode mandar por texto ou áudio. 🎤\n\n' +
   'Comandos: saldo · desfazer (apaga o último lançamento feito por aqui) · ajuda';
 
 // ------------------------------------------------------------------ IA: texto → lançamento
@@ -158,6 +164,66 @@ async function interpretar(
   } catch (e) {
     console.error('interpretar', e);
     return { erro: 'Não consegui entender. Tente de novo.' };
+  }
+}
+
+// ------------------------------------------------------------------ áudio → texto
+type Audio = { file_id: string; duration?: number; file_size?: number };
+
+/** Baixa o áudio do Telegram e transcreve com a OpenAI. Devolve o texto ou { erro }. */
+async function transcrever(a: Audio): Promise<string | { erro: string }> {
+  const token = env('TELEGRAM_BOT_TOKEN');
+  if (!token) return { erro: 'Ainda não consigo ouvir áudios (falta o TELEGRAM_BOT_TOKEN no Supabase). Mande por texto. ✍️' };
+  if ((a.duration ?? 0) > MAX_AUDIO_SEG) return { erro: `Áudio muito longo. Mande um de até ${MAX_AUDIO_SEG} segundos.` };
+  if ((a.file_size ?? 0) > MAX_AUDIO_BYTES) return { erro: 'Áudio muito grande. Mande um mais curto.' };
+
+  try {
+    const info = await fetch(`https://api.telegram.org/bot${token}/getFile?file_id=${encodeURIComponent(a.file_id)}`, {
+      signal: AbortSignal.timeout(10_000),
+    }).then((r) => r.json());
+    const caminho: string | undefined = info?.result?.file_path;
+    if (!info?.ok || !caminho) {
+      console.error('getFile', info?.description);
+      return { erro: 'Não consegui baixar o áudio. Tente de novo.' };
+    }
+    const arquivo = await fetch(`https://api.telegram.org/file/bot${token}/${caminho}`, {
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!arquivo.ok) return { erro: 'Não consegui baixar o áudio. Tente de novo.' };
+    const bytes = await arquivo.blob();
+    if (bytes.size > MAX_AUDIO_BYTES) return { erro: 'Áudio muito grande. Mande um mais curto.' };
+
+    // A voz do Telegram é .oga (ogg/opus); a OpenAI aceita com o nome .ogg.
+    const nome = caminho.endsWith('.oga') ? 'audio.ogg' : (caminho.split('/').pop() ?? 'audio.ogg');
+    const pedir = (modelo: string) => {
+      const form = new FormData();
+      form.append('file', new File([bytes], nome));
+      form.append('model', modelo);
+      form.append('language', 'pt');
+      form.append('prompt', 'Gastos e receitas em reais: gastei 30 reais no mercado, recebi 500 do freela, paguei a luz.');
+      return fetch('https://api.openai.com/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${env('OPENAI_API_KEY')}` },
+        body: form,
+        signal: AbortSignal.timeout(30_000),
+      });
+    };
+    let r = await pedir(env('OPENAI_TRANSCRIBE_MODEL') || 'gpt-4o-mini-transcribe');
+    if (r.status === 400 || r.status === 404) {
+      console.error('transcrição', r.status, await r.text());
+      r = await pedir('whisper-1'); // modelo mais antigo, disponível em toda conta
+    }
+    if (r.status === 401) return { erro: 'O app está sem acesso à IA (chave da OpenAI inválida).' };
+    if (r.status === 429) return { erro: 'A IA está sem limite ou sem créditos agora. Tente de novo mais tarde.' };
+    if (!r.ok) {
+      console.error('transcrição', r.status, await r.text());
+      return { erro: 'Não consegui entender o áudio. Tente de novo ou mande por texto.' };
+    }
+    const texto = String((await r.json())?.text ?? '').trim();
+    return texto || { erro: 'Não ouvi nada no áudio. Tente de novo.' };
+  } catch (e) {
+    console.error('transcrever', e);
+    return { erro: 'Não consegui entender o áudio. Tente de novo ou mande por texto.' };
   }
 }
 
@@ -260,7 +326,13 @@ async function saldo(v: Vinculo): Promise<string> {
 }
 
 // ------------------------------------------------------------------ mensagem recebida
-async function tratar(chatId: string, messageId: string, textoBruto: string, nome: string): Promise<string> {
+async function tratar(
+  chatId: string,
+  messageId: string,
+  textoBruto: string,
+  nome: string,
+  audio?: Audio,
+): Promise<string> {
   const msgId = `${chatId}:${messageId}`;
   const { data: vinc } = await admin
     .from('telegram_vinculos')
@@ -274,8 +346,16 @@ async function tratar(chatId: string, messageId: string, textoBruto: string, nom
     .insert({ id: msgId, chat_id: chatId, user_id: vinc?.user_id ?? null });
   if (dup) return '';
 
-  const texto = textoBruto.trim();
-  if (!texto) return 'Por enquanto eu só entendo mensagens de texto. ✍️';
+  let texto = textoBruto.trim();
+  let ouvido = ''; // o que foi entendido do áudio, para mostrar na resposta
+  if (!texto && audio) {
+    if (!vinc) return 'Primeiro vincule este chat: no app, toque no seu perfil → Telegram → Gerar código.';
+    const tr = await transcrever(audio);
+    if (typeof tr !== 'string') return tr.erro;
+    texto = tr.slice(0, MAX_TEXTO);
+    ouvido = `🎤 “${texto}”\n\n`;
+  }
+  if (!texto) return 'Eu entendo texto e áudio. Mande, por exemplo: gastei 30 na sorveteria. ✍️';
   const t = semAcento(texto).replace(/^\//, ''); // aceita /saldo, /ajuda...
 
   // Vincular: "vincular 123456", só o código, ou "/start 123456" (link do app: t.me/bot?start=123456).
@@ -308,10 +388,10 @@ async function tratar(chatId: string, messageId: string, textoBruto: string, nom
     );
   }
 
-  if (/^(start|ajuda|help|oi|ola|menu|\?)[!.]*$/.test(t)) return AJUDA;
-  if (/^(desfazer|desfaz|apagar|apaga|cancelar|cancela)[!.]*$/.test(t)) return desfazer(vinc);
-  if (/^(saldo|meu saldo|quanto tenho)[?!.]*$/.test(t)) return saldo(vinc);
-  return lancar(vinc, texto.slice(0, MAX_TEXTO), msgId);
+  if (/^(start|ajuda|help|oi|ola|menu|\?)[!.]*$/.test(t)) return ouvido + AJUDA;
+  if (/^(desfazer|desfaz|apagar|apaga|cancelar|cancela)[!.]*$/.test(t)) return ouvido + (await desfazer(vinc));
+  if (/^(saldo|meu saldo|quanto tenho)[?!.]*$/.test(t)) return ouvido + (await saldo(vinc));
+  return ouvido + (await lancar(vinc, texto.slice(0, MAX_TEXTO), msgId));
 }
 
 // ------------------------------------------------------------------ servidor (webhook)
@@ -320,6 +400,8 @@ type Update = {
   message?: {
     message_id: number;
     text?: string;
+    voice?: Audio;
+    audio?: Audio;
     chat: { id: number; type: string };
     from?: { first_name?: string; is_bot?: boolean };
   };
@@ -346,7 +428,13 @@ Deno.serve(async (req) => {
   const chatId = String(m.chat.id);
   let resposta = '';
   try {
-    resposta = await tratar(chatId, String(m.message_id), m.text ?? '', (m.from?.first_name ?? '').slice(0, 80));
+    resposta = await tratar(
+      chatId,
+      String(m.message_id),
+      m.text ?? '',
+      (m.from?.first_name ?? '').slice(0, 80),
+      m.voice ?? m.audio,
+    );
   } catch (e) {
     console.error('tratar', e);
     resposta = 'Deu um erro aqui. Tente de novo em instantes.';

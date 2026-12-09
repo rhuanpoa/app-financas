@@ -17,6 +17,8 @@ if (!existsSync(indexPath)) {
 
 // Ícone do app para a tela de início.
 copyFileSync('assets/images/icon.png', join(dist, 'icon.png'));
+// Service worker das notificações (o Expo normalmente já copia a pasta public/).
+if (!existsSync(join(dist, 'sw.js'))) copyFileSync('public/sw.js', join(dist, 'sw.js'));
 
 const manifest = {
   name: 'Finanças',

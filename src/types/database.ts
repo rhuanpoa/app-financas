@@ -509,6 +509,77 @@ export type Database = {
           },
         ]
       }
+      eventos: {
+        Row: {
+          aviso_dia_antes_em: string | null
+          aviso_no_dia_em: string | null
+          avisar_dia_antes: boolean
+          avisar_no_dia: boolean
+          created_at: string
+          data: string
+          hora: string | null
+          id: string
+          observacao: string | null
+          titulo: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aviso_dia_antes_em?: string | null
+          aviso_no_dia_em?: string | null
+          avisar_dia_antes?: boolean
+          avisar_no_dia?: boolean
+          created_at?: string
+          data: string
+          hora?: string | null
+          id?: string
+          observacao?: string | null
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          aviso_dia_antes_em?: string | null
+          aviso_no_dia_em?: string | null
+          avisar_dia_antes?: boolean
+          avisar_no_dia?: boolean
+          created_at?: string
+          data?: string
+          hora?: string | null
+          id?: string
+          observacao?: string | null
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      push_inscricoes: {
+        Row: {
+          aparelho: string | null
+          auth: string
+          created_at: string
+          endpoint: string
+          p256dh: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aparelho?: string | null
+          auth: string
+          created_at?: string
+          endpoint: string
+          p256dh: string
+          user_id?: string
+        }
+        Update: {
+          aparelho?: string | null
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       telegram_vinculos: {
         Row: {
           chat_id: string | null
@@ -659,6 +730,10 @@ export type Database = {
       gerar_token_atalho: { Args: { conta_padrao?: string }; Returns: string }
       gerar_codigo_telegram: { Args: { conta_padrao?: string }; Returns: string }
       definir_conta_telegram: { Args: { conta: string | null }; Returns: undefined }
+      salvar_inscricao_push: {
+        Args: { p_aparelho?: string; p_auth: string; p_endpoint: string; p_p256dh: string }
+        Returns: undefined
+      }
       registrar_compra_atalho: {
         Args: {
           cartao?: string
