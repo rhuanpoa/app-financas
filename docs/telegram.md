@@ -9,7 +9,7 @@ a resposta volta no chat. A função responde pelo próprio webhook; o token do 
 
 ## 1. Banco (Supabase → SQL Editor)
 
-Rode o arquivo `supabase/migrations/20261209130000_telegram.sql`.
+Rode `supabase/migrations/20261209130000_telegram.sql` e depois `20261209160000_telegram_conversa.sql`.
 
 ## 2. Função (Supabase → Edge Functions)
 
@@ -44,6 +44,10 @@ Para conferir depois: `https://api.telegram.org/bot<TOKEN>/getWebhookInfo` (most
 
 - Qualquer frase com valor vira lançamento: "recebi 500 do freela", "paguei a luz 180 ontem no nubank",
   "celular 1200 em 10x", "vou pagar o aluguel 1500 dia 10" (fica previsto).
+- Parcelas com vencimento: "comprei uma TV de 300 em 2x de 150, vencimento todo dia 10" (1ª parcela no próximo dia 10).
+- Conta futura sem valor ("vou ter que pagar dia 20 a peça do carro"): o bot pergunta o valor; é só responder "350".
+  Ele lembra os últimos 15 minutos de conversa.
+- Eventos na agenda: "tenho barbeiro dia 20 às 15h, marca pra mim" (com os lembretes da Agenda).
 - Áudio também vale: ele transcreve, mostra o que ouviu (🎤) e lança.
 - **saldo**, **desfazer** (último lançamento feito pelo Telegram, até 24h), **ajuda**.
 

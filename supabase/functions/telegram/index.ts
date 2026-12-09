@@ -64,13 +64,15 @@ const AJUDA =
   '• recebi 500 do freela\n' +
   '• paguei a luz 180 ontem no nubank\n' +
   '• celular 1200 em 10x\n' +
-  '• vou pagar o aluguel 1500 dia 10 (fica previsto)\n\n' +
+  '• vou pagar o aluguel 1500 dia 10 (fica previsto)\n' +
+  '• comprei uma TV de 300 em 2x, vencimento todo dia 10\n' +
+  '• tenho barbeiro dia 20 às 15h, marca pra mim (vai para a agenda)\n\n' +
   'Pode mandar por texto ou áudio. 🎤\n\n' +
   'Comandos: saldo · desfazer (apaga o último lançamento feito por aqui) · ajuda';
 
 // ------------------------------------------------------------------ IA: texto → lançamento
 type Interpretacao = {
-  acao: 'lancar' | 'nao_entendi';
+  acao: 'lancar' | 'evento' | 'nao_entendi';
   tipo: 'despesa' | 'receita';
   valor_centavos: number;
   descricao: string;
@@ -79,15 +81,24 @@ type Interpretacao = {
   data: string;
   parcelas: number;
   ja_pago: boolean;
+  dia_vencimento: number;
+  hora: string;
   pergunta: string;
 };
 
 const ESQUEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['acao', 'tipo', 'valor_centavos', 'descricao', 'categoria_id', 'conta_id', 'data', 'parcelas', 'ja_pago', 'pergunta'],
+  required: [
+    'acao', 'tipo', 'valor_centavos', 'descricao', 'categoria_id', 'conta_id', 'data', 'parcelas', 'ja_pago',
+    'dia_vencimento', 'hora', 'pergunta',
+  ],
   properties: {
-    acao: { type: 'string', enum: ['lancar', 'nao_entendi'] },
+    acao: {
+      type: 'string',
+      enum: ['lancar', 'evento', 'nao_entendi'],
+      description: 'lancar = gasto/receita; evento = compromisso na agenda (barbeiro, médico...); nao_entendi = falta informação.',
+    },
     tipo: { type: 'string', enum: ['despesa', 'receita'] },
     valor_centavos: { type: 'integer', description: 'Valor TOTAL em centavos (30 reais = 3000).' },
     descricao: { type: 'string', description: 'Curta, com inicial maiúscula: "Sorveteria", "Conta de luz", "Freela".' },
@@ -96,6 +107,11 @@ const ESQUEMA = {
     data: { type: 'string', description: 'aaaa-mm-dd' },
     parcelas: { type: 'integer', description: '1 se à vista; N em "em Nx" (só despesa).' },
     ja_pago: { type: 'boolean', description: 'false se ainda vai pagar/receber; true se já aconteceu.' },
+    dia_vencimento: {
+      type: 'integer',
+      description: 'Dia do mês do vencimento quando a mensagem diz "vence todo dia N" / "vencimento dia N" (parcelas). 0 se não disser.',
+    },
+    hora: { type: 'string', description: 'Só para evento: "hh:mm" se a mensagem disser o horário, senão "".' },
     pergunta: { type: 'string', description: 'Se acao = nao_entendi: pergunta curta pedindo o que falta. Senão "".' },
   },
 };
@@ -110,12 +126,19 @@ Regras:
 - Categoria: escolha a mais adequada da lista do mesmo tipo (sorveteria, restaurante, mercado → alimentação; uber, gasolina → transporte...). Use "" só se nenhuma servir.
 - Conta: só preencha se a mensagem citar o banco/cartão/carteira; compare com os nomes da lista.
 - Se não houver valor ou não der para saber se entrou ou saiu, use acao = "nao_entendi" e escreva a pergunta.
-- Use só ids que aparecem nas listas.`;
+- Use só ids que aparecem nas listas.
+- A mensagem pode começar chamando você ("meu assessor", "assessor", "oi"): ignore essa parte.
+- Parcelado: "2 vezes de 150" = total 300 (valor_centavos = 30000, parcelas = 2). Compra parcelada no cartão/boleto é algo a pagar: ja_pago = false. Se disser o dia do vencimento ("vencimento todo dia 10"), preencha dia_vencimento = 10 (o app calcula a data da 1ª parcela); senão dia_vencimento = 0 e data = hoje.
+- "deste mês" / "desse mês" = mês atual; "mês que vem" = próximo mês.
+- Gasto ou receita futura sem valor ("vou ter que pagar dia 20 a peça do carro"): acao = "nao_entendi" e pergunta = "Qual o valor da peça do carro?" (curta, citando o que é).
+- Evento: compromisso/agendamento sem dinheiro envolvido de forma clara (barbeiro, médico, dentista, reunião, aniversário, "marca pra mim", "me lembra"): acao = "evento", descricao = nome curto ("Barbeiro"), data, hora ("15:00" ou ""), valor_centavos = 0, parcelas = 1. Se faltar a data, acao = "nao_entendi" perguntando o dia.
+- Conversa recente: se a última resposta do app foi uma pergunta, a mensagem atual provavelmente é a resposta (ex.: só "350"); junte as duas para montar o pedido completo. Nunca repita um pedido que já foi confirmado (✅ ou 📅) na conversa.`;
 
 async function interpretar(
   texto: string,
   contas: { id: string; nome: string; tipo: string }[],
   categorias: { id: string; nome: string; tipo: string }[],
+  historico = '',
 ): Promise<Interpretacao | { erro: string }> {
   const hoje = hojeBR();
   const dias = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -123,6 +146,7 @@ async function interpretar(
     `Hoje: ${hoje} (${dias[new Date(hoje + 'T12:00:00Z').getUTCDay()]}).\n` +
     `Contas: ${JSON.stringify(contas)}\n` +
     `Categorias: ${JSON.stringify(categorias)}\n\n` +
+    (historico ? `Conversa recente (mais antiga primeiro):\n${historico}\n\n` : '') +
     `Mensagem: """${texto}"""`;
 
   try {
@@ -237,8 +261,9 @@ async function lancar(v: Vinculo, texto: string, msgId: string): Promise<string>
   ]);
   if (!contas?.length) return 'Cadastre uma conta no app antes de lançar por aqui.';
 
-  const r = await interpretar(texto, contas, categorias ?? []);
+  const r = await interpretar(texto, contas, categorias ?? [], await historico(msgId));
   if ('erro' in r) return r.erro;
+  if (r.acao === 'evento') return marcarEvento(v, r, msgId);
   if (r.acao === 'nao_entendi') return r.pergunta || 'Não entendi. Me diga o valor e se foi gasto ou entrada. Mande "ajuda" para exemplos.';
 
   // Confere tudo o que a IA devolveu antes de gravar.
@@ -250,8 +275,15 @@ async function lancar(v: Vinculo, texto: string, msgId: string): Promise<string>
     contas.find((c) => c.id === v.conta_padrao_id) ??
     contas[0];
   const categoria = (categorias ?? []).find((c) => c.id === r.categoria_id && c.tipo === tipo) ?? null;
-  const data = /^\d{4}-\d{2}-\d{2}$/.test(r.data) && !Number.isNaN(Date.parse(r.data)) ? r.data : hojeBR();
   const parcelas = tipo === 'despesa' ? Math.min(Math.max(Math.round(Number(r.parcelas) || 1), 1), 48) : 1;
+  // "vencimento todo dia 10": 1ª parcela no próximo dia 10 (hoje conta).
+  const diaVenc = Math.round(Number(r.dia_vencimento) || 0);
+  const data =
+    diaVenc >= 1 && diaVenc <= 31
+      ? proximoDia(diaVenc)
+      : /^\d{4}-\d{2}-\d{2}$/.test(r.data) && !Number.isNaN(Date.parse(r.data))
+        ? r.data
+        : hojeBR();
   const descricao = (r.descricao || '').trim().slice(0, 100) || (tipo === 'despesa' ? 'Gasto' : 'Entrada');
 
   const { data: res, error } = await admin.rpc('lancar_pelo_telegram', {
@@ -273,10 +305,95 @@ async function lancar(v: Vinculo, texto: string, msgId: string): Promise<string>
 
   const previsto = !r.ja_pago || data > hojeBR();
   const titulo = tipo === 'despesa' ? (previsto ? 'Conta prevista' : 'Despesa') : previsto ? 'Entrada prevista' : 'Receita';
+  const porParcela = parcelas > 1 ? Math.floor(valor / parcelas) : valor;
   return [
-    `✅ ${titulo}: ${brl(valor)}${parcelas > 1 ? ` em ${parcelas}x` : ''}`,
+    `✅ ${titulo}: ${brl(valor)}${parcelas > 1 ? ` em ${parcelas}x de ${brl(porParcela)}` : ''}`,
     `${descricao} · ${categoria?.nome ?? 'sem categoria'}`,
-    `${conta.nome} · ${dataBR(data)}${previsto ? ' (não mexe no saldo até pagar)' : ''}`,
+    parcelas > 1
+      ? `${conta.nome} · 1ª parcela ${dataBR(data)}, depois todo dia ${data.slice(8, 10)}`
+      : `${conta.nome} · ${dataBR(data)}${previsto ? ' (não mexe no saldo até pagar)' : ''}`,
+    '',
+    'Errou? Responda "desfazer".',
+  ].join('\n');
+}
+
+/** Próxima data (a partir de hoje) com o dia do mês pedido; dia 31 em mês curto = último dia. */
+function proximoDia(dia: number) {
+  const [a, m, d] = hojeBR().split('-').map(Number);
+  const ultimo = (ano: number, mes: number) => new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  let ano = a;
+  let mes = m;
+  if (Math.min(dia, ultimo(ano, mes)) < d) {
+    mes += 1;
+    if (mes > 12) {
+      mes = 1;
+      ano += 1;
+    }
+  }
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${ano}-${p(mes)}-${p(Math.min(dia, ultimo(ano, mes)))}`;
+}
+
+/** Últimas mensagens deste chat (15 min), para completar pedidos em duas mensagens. */
+async function historico(msgId: string): Promise<string> {
+  const chatId = msgId.split(':')[0];
+  const { data } = await admin
+    .from('telegram_mensagens')
+    .select('texto, resposta')
+    .eq('chat_id', chatId)
+    .neq('id', msgId)
+    .not('texto', 'is', null)
+    .gt('created_at', new Date(Date.now() - 15 * 60_000).toISOString())
+    .order('created_at', { ascending: false })
+    .limit(4);
+  return (data ?? [])
+    .reverse()
+    .map((m) => `Pessoa: ${m.texto}\nApp: ${(m.resposta ?? '').split('\n')[0]}`)
+    .join('\n');
+}
+
+// Mesma regra de src/lib/lembretes.ts (1 dia antes às 09:00; no dia 1h antes ou às 08:00).
+const instanteBR = (data: string, hora: string) => Date.parse(`${data}T${hora}:00-03:00`);
+function diaAnteriorISO(iso: string) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+function quandoBR(ms: number) {
+  const d = new Date(ms - 3 * 3600_000);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)} às ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+
+async function marcarEvento(v: Vinculo, r: Interpretacao, msgId: string): Promise<string> {
+  const titulo = (r.descricao || '').trim().slice(0, 80) || 'Compromisso';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.data) || Number.isNaN(Date.parse(r.data))) {
+    return `Para quando é ${titulo.toLowerCase()}? Ex.: "dia 20 às 15h".`;
+  }
+  if (r.data < hojeBR()) return `Essa data (${dataBR(r.data)}) já passou. Qual o dia certo?`;
+  const m = /^(\d{1,2}):(\d{2})$/.exec((r.hora || '').trim());
+  const hora = m && Number(m[1]) < 24 && Number(m[2]) < 60 ? `${m[1].padStart(2, '0')}:${m[2]}` : null;
+
+  const { data: ev, error } = await admin
+    .from('eventos')
+    .insert({ user_id: v.user_id, titulo, data: r.data, hora })
+    .select('id')
+    .single();
+  if (error) {
+    console.error('eventos', error);
+    return `Não consegui marcar: ${error.message}`;
+  }
+  await admin.from('telegram_mensagens').update({ evento_id: ev.id }).eq('id', msgId);
+
+  const agora = Date.now();
+  const avisos = [
+    instanteBR(diaAnteriorISO(r.data), '09:00'),
+    hora ? instanteBR(r.data, hora) - 3600_000 : instanteBR(r.data, '08:00'),
+  ].filter((t) => t > agora);
+  return [
+    `📅 Marcado na agenda: ${titulo}`,
+    `${dataBR(r.data)}${hora ? ` às ${hora}` : ''}`,
+    avisos.length ? `🔔 Lembrete: ${avisos.map(quandoBR).join(' e ')}` : '🔔 Sem lembrete (já passou da hora).',
     '',
     'Errou? Responda "desfazer".',
   ].join('\n');
@@ -285,15 +402,28 @@ async function lancar(v: Vinculo, texto: string, msgId: string): Promise<string>
 async function desfazer(v: Vinculo): Promise<string> {
   const { data: m } = await admin
     .from('telegram_mensagens')
-    .select('id, lancamento_id')
+    .select('id, lancamento_id, evento_id')
     .eq('user_id', v.user_id)
     .eq('desfeita', false)
-    .not('lancamento_id', 'is', null)
+    .or('lancamento_id.not.is.null,evento_id.not.is.null')
     .gt('created_at', new Date(Date.now() - 24 * 3600_000).toISOString())
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (!m) return 'Não achei nada lançado por aqui nas últimas 24h para desfazer.';
+
+  if (m.evento_id) {
+    await admin.from('telegram_mensagens').update({ desfeita: true }).eq('id', m.id);
+    const { data: apagado } = await admin
+      .from('eventos')
+      .delete()
+      .eq('id', m.evento_id)
+      .eq('user_id', v.user_id)
+      .select('titulo, data');
+    return apagado?.length
+      ? `↩️ Evento apagado: ${apagado[0].titulo} (${dataBR(apagado[0].data)}).`
+      : 'Esse evento já tinha sido apagado no app.';
+  }
 
   const { data: l } = await admin
     .from('lancamentos')
@@ -356,6 +486,7 @@ async function tratar(
     ouvido = `🎤 “${texto}”\n\n`;
   }
   if (!texto) return 'Eu entendo texto e áudio. Mande, por exemplo: gastei 30 na sorveteria. ✍️';
+  await admin.from('telegram_mensagens').update({ texto: texto.slice(0, 1000) }).eq('id', msgId);
   const t = semAcento(texto).replace(/^\//, ''); // aceita /saldo, /ajuda...
 
   // Vincular: "vincular 123456", só o código, ou "/start 123456" (link do app: t.me/bot?start=123456).
@@ -440,6 +571,11 @@ Deno.serve(async (req) => {
     resposta = 'Deu um erro aqui. Tente de novo em instantes.';
   }
   if (!resposta) return OK(); // mensagem repetida (o Telegram reenviou)
+  // Guarda a resposta: o bot lembra a conversa por alguns minutos (ex.: "Qual o valor?").
+  await admin
+    .from('telegram_mensagens')
+    .update({ resposta: resposta.slice(0, 1000) })
+    .eq('id', `${chatId}:${m.message_id}`);
 
   // Resposta direto no corpo do webhook: o Telegram manda a mensagem no chat.
   return json({ method: 'sendMessage', chat_id: m.chat.id, text: resposta, reply_to_message_id: m.message_id });
